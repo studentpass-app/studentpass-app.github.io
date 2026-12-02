@@ -78,10 +78,9 @@ a { color: inherit; }
   flex: none; text-decoration: none; font-size: 14px;
   padding: 6px 14px; border: 1px solid #374151; border-radius: 999px; color: #e5e7eb;
 }
-.pages { padding: 8px 0 24px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.pages { padding: 8px 0 calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .page { display: block; width: 100%; max-width: 900px; height: auto; background: #fff; }
 .doc-caption { color: #9ca3af; font-size: 13px; padding: 8px 16px 0; align-self: stretch; text-align: center; }
-.zoom-hint { color: #6b7280; font-size: 13px; text-align: center; margin: 0 0 calc(24px + env(safe-area-inset-bottom)); }
 
 /* ---------- 共用元件 ---------- */
 .empty, .manage {

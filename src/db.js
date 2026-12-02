@@ -22,9 +22,11 @@ export async function getMeta() {
   return (await (await dbPromise).get('kv', 'meta')) || {};
 }
 export async function setMeta(patch) {
-  const db = await dbPromise;
-  const meta = { ...((await db.get('kv', 'meta')) || {}), ...patch };
-  await db.put('kv', meta, 'meta');
+  // 讀取與寫入放在同一個交易裡：連續快速修改時不會互相蓋掉
+  const tx = (await dbPromise).transaction('kv', 'readwrite');
+  const meta = { ...((await tx.store.get('meta')) || {}), ...patch };
+  await tx.store.put(meta, 'meta');
+  await tx.done;
   return meta;
 }
 export async function clearAll() {

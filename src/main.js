@@ -19,7 +19,6 @@ const state = {
   loaded: false,
   dbError: null,
   objectUrls: [],
-  wakeLock: null,
   installPrompt: null,
   busy: null,
   tryInBrowser: false,
@@ -79,34 +78,6 @@ function blobUrl(data, mime) {
   state.objectUrls.push(u);
   return u;
 }
-
-/* ---------- 螢幕防休眠 ---------- */
-
-async function requestWakeLock() {
-  const badge = document.getElementById('wl');
-  if (!('wakeLock' in navigator)) {
-    if (badge) badge.textContent = '此瀏覽器無法保持螢幕常亮';
-    return;
-  }
-  try {
-    state.wakeLock = await navigator.wakeLock.request('screen');
-    if (badge) badge.textContent = '☀ 螢幕保持常亮';
-    state.wakeLock.addEventListener('release', () => {
-      const b = document.getElementById('wl');
-      if (b) b.textContent = '';
-    });
-  } catch {
-    if (badge) badge.textContent = '';
-  }
-}
-function releaseWakeLock() {
-  state.wakeLock?.release().catch(() => {});
-  state.wakeLock = null;
-}
-// 切到背景時瀏覽器會自動解除，回到前景要重新申請
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && route() === 'view' && state.docs.length) requestWakeLock();
-});
 
 /* ---------- 檔案處理 ---------- */
 
@@ -232,13 +203,11 @@ function renderView() {
         h('div', { class: 'vinfo' },
           h('strong', {}, meta.semester || '在學證明'),
           status?.level === 'ok' && h('span', { class: 'muted' }, status.text),
-          h('span', { id: 'wl', class: 'muted' }),
         ),
         h('a', { class: 'gear', href: '#/manage' }, '設定'),
       ),
     ),
     pages,
-    h('p', { class: 'zoom-hint' }, '雙指可放大・上下滑動看其他頁'),
   );
 }
 
@@ -522,8 +491,6 @@ function render() {
   document.body.classList.toggle('mode-dark-shell', r === 'view');
   app.replaceChildren(view);
 
-  if (r === 'view' && state.docs.length) requestWakeLock();
-  else releaseWakeLock();
   if (r === 'manage') fillStorageInfo();
   window.scrollTo(0, 0);
 }
