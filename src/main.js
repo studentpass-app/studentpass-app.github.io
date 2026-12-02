@@ -485,7 +485,6 @@ function showCalendarPrompt(expiry) {
       h('h2', { id: 'cal-title' }, h('span', { class: 'icon-chip' }, icon('cal')), '要加到行事曆嗎？'),
       h('p', { class: 'muted' }, `到期日 ${fmtDate(expiry)}。到期前 7 天與前 1 天早上 9 點會提醒你換新的在學證明。`),
       primary,
-      platform.isAndroid && h('button', { class: 'link', onclick: () => { downloadICS(expiry); done(); } }, '用其他行事曆（下載 .ics）'),
       h('button', { class: 'btn', onclick: close }, '不用了'),
     ),
   );
