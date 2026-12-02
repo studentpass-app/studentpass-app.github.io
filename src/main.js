@@ -128,6 +128,8 @@ async function addFiles(fileList, { replace = false } = {}) {
   if (!files.length) return;
   const errors = [];
   const oldIds = replace ? state.docs.map((d) => d.id) : [];
+  // 急救重選（曾經存過）時不要跳去設定，可能正在驗票
+  const firstSave = !state.docs.length && ls.get('everSaved') !== '1';
   let added = 0;
   let order = state.docs.reduce((m, d) => Math.max(m, d.order), 0);
   for (const [i, file] of files.entries()) {
@@ -154,7 +156,12 @@ async function addFiles(fileList, { replace = false } = {}) {
   }
   if (errors.length) alert(`以下檔案無法加入：\n\n${errors.join('\n')}`);
   else toast(replace ? '已更換 ✓' : '已存到這支手機 ✓');
+  // 第一次存好且還沒設到期日：帶去設定到期日（出示畫面不顯示到期狀態，避免被查票人員看到）
+  if (firstSave && state.docs.length && !state.meta.expiry && route() !== 'manage') {
+    history.replaceState(null, '', '#/manage');
+  }
   render();
+  if (route() === 'manage' && !state.meta.expiry) document.getElementById('expiry-group')?.scrollIntoView({ block: 'center' });
 }
 
 function filePicker(label, cls = 'btn btn-primary', opts = {}) {
@@ -205,19 +212,10 @@ function expiryStatus(expiry) {
   return { level: 'ok', d, short: `有效・剩 ${d} 天`, text: `有效・剩 ${d} 天` };
 }
 
-// 「115 學年度第 1 學期」→「115-1」，其他寫法原樣顯示
-function shortSemester(s) {
-  if (!s) return '';
-  const m = s.match(/(\d{2,3})\s*學年度?\s*第\s*([12一二])\s*學期/);
-  if (!m) return s;
-  return `${m[1]}-${{ 一: 1, 二: 2 }[m[2]] || m[2]}`;
-}
-
 /* ---------- 畫面：出示 ---------- */
 
 function renderView() {
   const { meta, docs } = state;
-  const status = expiryStatus(meta.expiry);
   const pages = h('main', { class: 'pages' });
 
   for (const doc of docs) {
@@ -234,9 +232,6 @@ function renderView() {
     });
   }
 
-  const sem = shortSemester(meta.semester);
-  const pillText = [sem, status?.short].filter(Boolean).join('・');
-
   return h('div', { class: 'viewer' },
     h('div', { class: 'vtop' },
       h('div', { class: 'tab-warn', role: 'note' },
@@ -245,10 +240,6 @@ function renderView() {
       ),
     ),
     pages,
-    status
-      ? h('div', { class: `pill-status ${status.level !== 'ok' ? status.level : ''}`, role: 'status' }, h('span', { class: 'sdot' }), pillText)
-      : h('a', { class: 'pill-status unset', href: '#/manage' },
-          h('span', { class: 'sdot' }), [sem, '尚未設定到期日'].filter(Boolean).join('・'), icon('chev')),
   );
 }
 
@@ -428,7 +419,8 @@ function renderManage() {
       docBlock,
 
       h('div', { class: 'group-label' }, '學期與到期日'),
-      h('section', { class: 'group' },
+      h('section', { class: 'group', id: 'expiry-group' },
+        docs.length > 0 && !meta.expiry && h('div', { class: 'expiry-hint' }, icon('cal'), '設定到期日，到期前提醒你換新'),
         h('label', { class: 'grow' }, h('span', { class: 'icon-chip' }, icon('book')), h('span', { class: 'grow-label' }, '學期'),
           h('input', {
             type: 'text', class: 'val-input', value: meta.semester || '', placeholder: guessSemester(),

@@ -249,25 +249,16 @@ button.grow { width: 100%; border: 0; background: none; text-align: left; font-w
 }
 .pages {
   display: flex; flex-direction: column; gap: 10px; align-items: center;
-  padding: 0 0 calc(96px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom));
 }
 .page { display: block; width: 100%; max-width: 900px; height: auto; background: #fff; }
 .doc-caption { color: var(--muted); font-size: 13px; padding-top: 8px; align-self: stretch; text-align: center; }
 .pages > .doc-caption:first-child { display: none; }
-.pill-status {
-  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  z-index: 20; max-width: calc(100vw - 32px); pointer-events: none;
-  display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  background: #1F2937; color: #fff; padding: 10px 18px; border-radius: 999px;
-  font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px rgba(0, 0, 0, .3);
+.expiry-hint {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  background: var(--warn-soft); color: var(--warn-text); font-size: 14px; font-weight: 700;
 }
-.pill-status.soon { background: #EA580C; }
-a.pill-status { pointer-events: auto; text-decoration: none; }
-.pill-status.unset .sdot { background: #FDE047; }
-.pill-status.unset svg { width: 16px; height: 16px; margin-right: -6px; opacity: .7; }
-.pill-status.expired { background: #DC2626; }
-.sdot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #4ADE80; }
-.pill-status.soon .sdot, .pill-status.expired .sdot { background: currentColor; }
+.expiry-hint svg { width: 18px; height: 18px; }
 
 /* ---------- 浮層 ---------- */
 #toast {
