@@ -257,10 +257,15 @@ function renderEmpty() {
 }
 
 function rulesCard() {
+  const img = (src, alt, w, hgt) => h('img', { class: 'rules-img', src, alt, width: w, height: hgt, loading: 'lazy' });
   return h('details', { class: 'card' },
-    h('summary', {}, '為什麼需要這個？（高鐵大學生優惠規定）'),
-    h('img', { class: 'rules-img', src: 'img/thsr-rules.jpg', alt: '台灣高鐵大學生優惠「搭乘及相關注意事項」截圖：須攜帶實體學生證正本；無當學期註冊章須合併出示在學證明，得為紙本或事先下載之電子版；列車上不受理連網登入學籍系統。', width: 1080, height: 1380, loading: 'lazy' }),
-    h('p', { class: 'muted rules-note' }, '規定以台灣高鐵官網最新公告為準。本工具與台灣高鐵無關。'),
+    h('summary', {}, '為什麼需要這個？（高鐵／台鐵大學生優惠規定）'),
+    h('h3', { class: 'rules-label' }, '台灣高鐵'),
+    img('img/thsr-rules.jpg', '台灣高鐵「搭乘及相關注意事項」截圖：須攜帶實體學生證正本；無當學期註冊章須合併出示在學證明，得為紙本或事先下載之電子版；列車上不受理連網登入學籍系統。', 1080, 1380),
+    img('img/thsr-validity.jpg', '台灣高鐵常見問題截圖：第 1 學期在學證明認定至 3/31 有效，第 2 學期至 10/31 有效。', 1080, 505),
+    h('h3', { class: 'rules-label' }, '臺鐵'),
+    img('img/tra-rules.jpg', '臺鐵「乘車及查驗規定」截圖：須攜帶有效學生證正本；未蓋註冊章應另備當學期在學證明，得以紙本、電子檔或連網出示；寒假（1/10–3/31）可用第 1 學期證明，暑假（6/19–10/31）可用第 2 學期證明。', 1080, 2140),
+    h('p', { class: 'muted rules-note' }, '規定以台灣高鐵、臺鐵公司官網最新公告為準。本工具與台灣高鐵、臺鐵公司無關。'),
   );
 }
 
@@ -361,11 +366,11 @@ function renderManage() {
           h('button', { class: 'btn-sm', onclick: () => updateMeta({ semester: guessSemester() }) }, '填入本學期'))),
       h('label', { class: 'field' }, h('span', {}, '到期日'), dateInput),
       h('div', { class: 'row wrap' },
-        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(3, 31)) }, `上學期（${fmtDate(nextOccurrence(3, 31))}）`),
-        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(10, 31)) }, `下學期（${fmtDate(nextOccurrence(10, 31))}）`),
+        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(3, 31)) }, `第 1 學期證明（${fmtDate(nextOccurrence(3, 31))}）`),
+        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(10, 31)) }, `第 2 學期證明（${fmtDate(nextOccurrence(10, 31))}）`),
       ),
       status && h('p', { class: `exp-inline exp-${status.level}` }, status.text),
-      h('p', { class: 'muted' }, '快選日期請以台灣高鐵最新規定為準。剩 14 天內，出示畫面會顯示黃色提醒，過期顯示紅色。'),
+      h('p', { class: 'muted' }, '高鐵、台鐵規定：第 1 學期在學證明有效至 3/31，第 2 學期至 10/31。剩 14 天內，出示畫面會顯示黃色提醒，過期顯示紅色。'),
     ),
 
     section('儲存與隱私',
@@ -377,7 +382,7 @@ function renderManage() {
       docs.length > 0 && h('button', { class: 'btn danger', onclick: clearEverything }, '清除全部資料'),
     ),
 
-    h('p', { class: 'muted center footer' }, '本工具與台灣高鐵無關'),
+    h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關'),
   );
 }
 

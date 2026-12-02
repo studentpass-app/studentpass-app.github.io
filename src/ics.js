@@ -29,7 +29,7 @@ function fold(line) {
 
 const compact = (s) => s.replaceAll('-', '');
 
-const SUMMARY = '在學證明到期：記得換新（高鐵學生優惠）';
+const SUMMARY = '在學證明到期：記得換新（高鐵／台鐵大學生優惠）';
 const DESCRIPTION =
   '到學校系統下載新學期的在學證明，打開「在學證明隨身夾」重新選取檔案。搭車時仍須攜帶實體學生證正本。';
 

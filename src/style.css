@@ -185,6 +185,7 @@ details.card summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 .rules-img { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 10px; }
 .rules-note { margin-top: 10px; }
+.rules-label { font-size: 15px; margin: 16px 0 0; }
 
 /* 行事曆詢問視窗 */
 .sheet-backdrop {
