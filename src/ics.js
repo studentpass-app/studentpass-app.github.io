@@ -87,3 +87,18 @@ export function googleCalendarUrl(expiry) {
   });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
+
+/**
+ * Android：用 intent 連結直接打開手機的行事曆 App「新增活動」畫面（Google 日曆、三星日曆等），
+ * 標題與日期已填好、按儲存即可，不需要網路。提醒時間由行事曆 App 的預設通知決定。
+ * 沒有可處理的 App 時，Chrome 會改開 Google 日曆網頁版。
+ */
+export function androidCalendarIntent(expiry) {
+  const [y, m, d] = expiry.split('-').map(Number);
+  const begin = Date.UTC(y, m - 1, d); // 全天活動以 UTC 午夜表示
+  const enc = encodeURIComponent;
+  return 'intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;'
+    + `S.title=${enc(SUMMARY)};S.description=${enc(DESCRIPTION)};`
+    + `l.beginTime=${begin};l.endTime=${begin + 86_400_000};B.allDay=true;`
+    + `S.browser_fallback_url=${enc(googleCalendarUrl(expiry))};end`;
+}
