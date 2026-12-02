@@ -149,12 +149,6 @@ details.card summary { cursor: pointer; font-weight: 600; }
 .mbar { display: flex; align-items: center; gap: 12px; }
 .mbar h1 { font-size: 20px; }
 .back { text-decoration: none; font-size: 15px; color: var(--muted); white-space: nowrap; }
-.files { list-style: none; padding: 0; margin: 0 0 4px; }
-.files li { padding: 10px 0; border-bottom: 1px solid var(--border); }
-.files li:last-child { border-bottom: 0; }
-.file-name { display: flex; gap: 8px; align-items: baseline; word-break: break-all; }
-.file-name span:nth-child(2) { flex: 1; }
-.file-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
 .input {
   min-height: 44px; padding: 8px 12px; border-radius: 10px;
@@ -191,3 +185,15 @@ details.card summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 .rules-img { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 10px; }
 .rules-note { margin-top: 10px; }
+
+/* 行事曆詢問視窗 */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  width: 100%; max-width: 560px; background: var(--surface); color: var(--text);
+  border-radius: 20px 20px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
+}
+.sheet .link { align-self: center; }

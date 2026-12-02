@@ -2,7 +2,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import * as db from './db.js';
 import { platform } from './platform.js';
-import { downloadICS, openICSAsDataUrl, googleCalendarUrl } from './ics.js';
+import { downloadICS, googleCalendarUrl } from './ics.js';
 import { daysUntil, nextOccurrence, fmtDate, guessSemester } from './dates.js';
 
 // LINE 內建瀏覽器無法安裝、儲存也不可靠：加參數讓 LINE 自動改用外部瀏覽器開啟
@@ -123,10 +123,12 @@ async function processFile(file, label) {
   throw new Error('只支援 PDF 或圖片檔（JPG、PNG、WebP）');
 }
 
-async function addFiles(fileList) {
+async function addFiles(fileList, { replace = false } = {}) {
   const files = [...fileList];
   if (!files.length) return;
   const errors = [];
+  const oldIds = replace ? state.docs.map((d) => d.id) : [];
+  let added = 0;
   let order = state.docs.reduce((m, d) => Math.max(m, d.order), 0);
   for (const [i, file] of files.entries()) {
     const label = files.length > 1 ? `（${i + 1}/${files.length}）` : '';
@@ -136,10 +138,13 @@ async function addFiles(fileList) {
       doc.order = ++order;
       doc.addedAt = Date.now();
       await db.putDoc(doc);
+      added++;
     } catch (e) {
       errors.push(`${file.name}：${e.message || e}`);
     }
   }
+  // 更換：新檔成功存好才刪舊檔，失敗時保留原本的證明
+  if (added) for (const id of oldIds) await db.deleteDoc(id);
   setBusy(null);
   await loadState();
   if (state.docs.length) {
@@ -148,17 +153,17 @@ async function addFiles(fileList) {
     state.persisted = persisted;
   }
   if (errors.length) alert(`以下檔案無法加入：\n\n${errors.join('\n')}`);
-  else if (files.length) toast('已存到這支手機 ✓');
+  else toast(replace ? '已更換 ✓' : '已存到這支手機 ✓');
   render();
 }
 
-function filePicker(label, cls = 'btn btn-primary') {
+function filePicker(label, cls = 'btn btn-primary', opts = {}) {
   const input = h('input', {
     type: 'file',
     accept: 'application/pdf,.pdf,image/*,.heic,.heif',
     multiple: true,
     hidden: true,
-    onchange: (e) => { addFiles(e.target.files); e.target.value = ''; },
+    onchange: (e) => { addFiles(e.target.files, opts); e.target.value = ''; },
   });
   return h('label', { class: cls }, input, label);
 }
@@ -330,25 +335,9 @@ function section(title, ...body) {
 function renderManage() {
   const { docs, meta } = state;
 
-  const fileList = h('ul', { class: 'files' },
-    docs.map((doc, i) => h('li', {},
-      h('div', { class: 'file-name' },
-        h('span', {}, doc.kind === 'pdf' ? '📄' : '🖼️'),
-        h('span', {}, doc.name),
-        h('span', { class: 'muted' }, doc.kind === 'pdf' ? `${doc.pages.length} 頁` : '圖片'),
-      ),
-      h('div', { class: 'file-actions' },
-        h('button', { class: 'btn-sm', disabled: i === 0, onclick: () => moveDoc(i, -1), 'aria-label': '上移' }, '↑'),
-        h('button', { class: 'btn-sm', disabled: i === docs.length - 1, onclick: () => moveDoc(i, 1), 'aria-label': '下移' }, '↓'),
-        h('button', { class: 'btn-sm', onclick: () => saveOriginal(doc) }, '下載原檔'),
-        h('button', { class: 'btn-sm danger', onclick: () => removeDoc(doc) }, '刪除'),
-      ),
-    )),
-  );
-
   const dateInput = h('input', {
     type: 'date', value: meta.expiry || '', class: 'input',
-    onchange: (e) => updateMeta({ expiry: e.target.value || null }),
+    onchange: (e) => setExpiry(e.target.value || null),
   });
   const semesterInput = h('input', {
     type: 'text', value: meta.semester || '', class: 'input', placeholder: guessSemester(),
@@ -362,11 +351,9 @@ function renderManage() {
       h('h1', {}, '設定'),
     ),
 
-    section('在學證明檔案',
-      docs.length ? fileList : h('p', { class: 'muted' }, '還沒有檔案。'),
-      filePicker(docs.length ? '＋ 加入更多檔案' : '選取在學證明（PDF 或圖片）', docs.length ? 'btn' : 'btn btn-primary'),
-      h('p', { class: 'muted' }, '出示時依上面的順序由上往下排列。'),
-    ),
+    docs.length
+      ? filePicker('更換在學證明', 'btn', { replace: true })
+      : filePicker('選取在學證明（PDF 或圖片）'),
 
     section('學期與到期日',
       h('label', { class: 'field' }, h('span', {}, '這份證明是哪個學期'),
@@ -374,22 +361,12 @@ function renderManage() {
           h('button', { class: 'btn-sm', onclick: () => updateMeta({ semester: guessSemester() }) }, '填入本學期'))),
       h('label', { class: 'field' }, h('span', {}, '到期日'), dateInput),
       h('div', { class: 'row wrap' },
-        h('button', { class: 'chip', onclick: () => updateMeta({ expiry: nextOccurrence(3, 31) }) }, `上學期（${fmtDate(nextOccurrence(3, 31))}）`),
-        h('button', { class: 'chip', onclick: () => updateMeta({ expiry: nextOccurrence(10, 31) }) }, `下學期（${fmtDate(nextOccurrence(10, 31))}）`),
+        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(3, 31)) }, `上學期（${fmtDate(nextOccurrence(3, 31))}）`),
+        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(10, 31)) }, `下學期（${fmtDate(nextOccurrence(10, 31))}）`),
       ),
       status && h('p', { class: `exp-inline exp-${status.level}` }, status.text),
       h('p', { class: 'muted' }, '快選日期請以台灣高鐵最新規定為準。剩 14 天內，出示畫面會顯示黃色提醒，過期顯示紅色。'),
     ),
-
-    section('行事曆提醒',
-      h('p', { class: 'muted' }, '到期前 7 天與前 1 天早上 9 點提醒你換新。'),
-      h('button', { class: 'btn', disabled: !meta.expiry, onclick: () => downloadICS(meta.expiry) }, '📅 加入行事曆（.ics）'),
-      meta.expiry && platform.isIOS && h('button', { class: 'link', onclick: () => openICSAsDataUrl(meta.expiry) }, '點了沒反應？換個方式開啟'),
-      meta.expiry && !platform.isIOS && h('a', { class: 'btn', href: googleCalendarUrl(meta.expiry), target: '_blank', rel: 'noopener' }, 'Google 日曆新增（需連網）'),
-      !meta.expiry && h('p', { class: 'muted' }, '請先設定到期日。'),
-    ),
-
-    section('加到手機桌面', installCard()),
 
     section('儲存與隱私',
       h('p', { id: 'storage-info', class: 'muted' }, '讀取中…'),
@@ -415,34 +392,34 @@ async function fillStorageInfo() {
   el.textContent = parts.join('・') || '此瀏覽器不提供儲存狀態資訊';
 }
 
+async function setExpiry(expiry) {
+  const changed = expiry && expiry !== state.meta.expiry;
+  await updateMeta({ expiry });
+  if (changed) showCalendarPrompt(expiry);
+}
+
+// 設定到期日後詢問要不要加到行事曆（按鈕點擊本身就是使用者手勢，下載不會被擋）
+function showCalendarPrompt(expiry) {
+  const close = () => sheet.remove();
+  const done = () => { close(); toast('已送出行事曆提醒'); };
+  const primary = platform.isAndroid
+    ? h('a', { class: 'btn btn-primary', href: googleCalendarUrl(expiry), target: '_blank', rel: 'noopener', onclick: done }, '加入 Google 日曆')
+    : h('button', { class: 'btn btn-primary', onclick: () => { downloadICS(expiry); done(); } }, '加入行事曆');
+  const sheet = h('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === sheet) close(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cal-title' },
+      h('h2', { id: 'cal-title' }, '要加到行事曆嗎？'),
+      h('p', { class: 'muted' }, `到期日 ${fmtDate(expiry)}。到期前 7 天與前 1 天早上 9 點會提醒你換新的在學證明。`),
+      primary,
+      platform.isAndroid && h('button', { class: 'link', onclick: () => { downloadICS(expiry); done(); } }, '用其他行事曆（下載 .ics）'),
+      h('button', { class: 'btn', onclick: close }, '不用了'),
+    ),
+  );
+  document.body.append(sheet);
+}
+
 async function updateMeta(patch) {
   state.meta = await db.setMeta(patch);
   render();
-}
-
-async function moveDoc(i, dir) {
-  const a = state.docs[i];
-  const b = state.docs[i + dir];
-  [a.order, b.order] = [b.order, a.order];
-  await Promise.all([db.putDoc(a), db.putDoc(b)]);
-  await loadState();
-  render();
-}
-
-async function removeDoc(doc) {
-  if (!confirm(`確定刪除「${doc.name}」？`)) return;
-  await db.deleteDoc(doc.id);
-  await loadState();
-  render();
-}
-
-function saveOriginal(doc) {
-  const url = URL.createObjectURL(new Blob([doc.original], { type: doc.mime }));
-  const a = h('a', { href: url, download: doc.name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 async function clearEverything() {

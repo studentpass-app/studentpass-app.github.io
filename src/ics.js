@@ -77,12 +77,6 @@ export function downloadICS(expiry) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** iOS 主畫面 App 裡 Blob 下載偶爾沒反應時的備案：用 data URL 交給 Safari 處理 */
-export function openICSAsDataUrl(expiry) {
-  const url = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(buildICS(expiry));
-  if (!window.open(url, '_blank')) location.href = url;
-}
-
 /** Google 日曆新增活動連結（需連網；Android 的 Google 日曆 App 無法直接匯入 .ics） */
 export function googleCalendarUrl(expiry) {
   const p = new URLSearchParams({
