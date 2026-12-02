@@ -464,7 +464,8 @@ function renderManage() {
           h('span', { class: 'icon-chip', style: 'background:transparent;color:inherit' }, icon('trash')), '清除全部資料'),
       ),
 
-      h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關', h('br'), '由 xingyue0414 製作'),
+      h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關', h('br'), '由 xingyue0414 製作・',
+        h('a', { href: 'https://github.com/xingyue0414/student-pass', target: '_blank', rel: 'noopener' }, 'GitHub')),
     ),
   );
 }
