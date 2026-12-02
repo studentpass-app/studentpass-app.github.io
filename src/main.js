@@ -2,7 +2,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import * as db from './db.js';
 import { platform } from './platform.js';
-import { downloadICS, androidCalendarIntent } from './ics.js';
+import { downloadICS, googleCalendarUrl } from './ics.js';
 import { daysUntil, nextOccurrence, fmtDate } from './dates.js';
 
 // LINE 內建瀏覽器無法安裝、儲存也不可靠：加參數讓 LINE 自動改用外部瀏覽器開啟
@@ -464,7 +464,7 @@ function renderManage() {
           h('span', { class: 'icon-chip', style: 'background:transparent;color:inherit' }, icon('trash')), '清除全部資料'),
       ),
 
-      h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關'),
+      h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關', h('br'), '由 xingyue0414 製作'),
     ),
   );
 }
@@ -490,15 +490,18 @@ async function setExpiry(expiry) {
 function showCalendarPrompt(expiry) {
   const close = () => sheet.remove();
   const done = () => { close(); toast('已送出行事曆提醒'); };
-  // Android 打開手機的行事曆 App（不需網路）；iPhone 用行事曆檔（離線也能用）
-  const primary = platform.isAndroid
-    ? h('a', { class: 'btn btn-primary', href: androidCalendarIntent(expiry), onclick: () => setTimeout(done, 300) }, '加入行事曆')
+  // Android：Google 日曆網頁版（需要網路）；iPhone：行事曆檔（離線也能用）
+  const offline = platform.isAndroid && !navigator.onLine;
+  const primary = offline
+    ? h('p', { class: 'note' }, '目前沒有網路，Google 日曆需要連網。連上網路後，可以在設定頁點「加到行事曆提醒」再加一次。')
+    : platform.isAndroid
+    ? h('a', { class: 'btn btn-primary', href: googleCalendarUrl(expiry), target: '_blank', rel: 'noopener', onclick: done }, '加入 Google 日曆')
     : h('button', { class: 'btn btn-primary', onclick: () => { downloadICS(expiry); done(); } }, '加入行事曆');
   const sheet = h('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === sheet) close(); } },
     h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cal-title' },
       h('h2', { id: 'cal-title' }, h('span', { class: 'icon-chip' }, icon('cal')), '要加到行事曆嗎？'),
       h('p', { class: 'muted' }, platform.isAndroid
-        ? `到期日 ${fmtDate(expiry)}。會打開手機的行事曆，按「儲存」就完成。`
+        ? `到期日 ${fmtDate(expiry)}。會打開 Google 日曆，按「儲存」就完成。`
         : `到期日 ${fmtDate(expiry)}。到期前 7 天與前 1 天早上 9 點會提醒你換新的在學證明。`),
       primary,
       h('button', { class: 'btn', onclick: close }, '不用了'),
