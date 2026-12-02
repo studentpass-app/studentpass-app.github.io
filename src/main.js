@@ -49,13 +49,13 @@ const ls = {
 };
 
 let toastTimer;
-function toast(text, actionLabel, action) {
+function toast(text, actionLabel, action, { autoHide = !actionLabel } = {}) {
   const el = document.getElementById('toast');
   el.replaceChildren(h('span', {}, text));
   if (actionLabel) el.append(h('button', { class: 'toast-btn', onclick: () => { el.hidden = true; action(); } }, actionLabel));
   el.hidden = false;
   clearTimeout(toastTimer);
-  if (!actionLabel) toastTimer = setTimeout(() => (el.hidden = true), 3500);
+  if (autoHide) toastTimer = setTimeout(() => (el.hidden = true), actionLabel ? 6000 : 3500);
 }
 
 function setBusy(text) {
@@ -143,8 +143,6 @@ async function addFiles(fileList, { replace = false } = {}) {
   if (!files.length) return;
   const errors = [];
   const oldIds = replace ? state.docs.map((d) => d.id) : [];
-  // 急救重選（曾經存過）時不要跳去設定，可能正在驗票
-  const firstSave = !state.docs.length && ls.get('everSaved') !== '1';
   let added = 0;
   let order = state.docs.reduce((m, d) => Math.max(m, d.order), 0);
   for (const [i, file] of files.entries()) {
@@ -169,15 +167,11 @@ async function addFiles(fileList, { replace = false } = {}) {
     const persisted = await db.requestPersist();
     state.persisted = persisted;
   }
+  // 存好後一律先顯示證明（可能正在驗票時重選）；還沒設到期日就用會自動消失的提示，不跳頁
   if (errors.length) alert(`以下檔案無法加入：\n\n${errors.join('\n')}`);
+  else if (state.docs.length && !state.meta.expiry) toast('已存好 ✓ 記得設定到期日', '設定', openManage, { autoHide: true });
   else toast(replace ? '已更換 ✓' : '已存到這支手機 ✓');
-  // 第一次存好且還沒設到期日：帶去設定到期日（出示畫面不顯示到期狀態，避免被查票人員看到）
-  if (firstSave && state.docs.length && !state.meta.expiry && route() !== 'manage') {
-    history.replaceState(null, '', HOME());
-    history.pushState({ fromView: true }, '', '#/manage');
-  }
   render();
-  if (route() === 'manage' && !state.meta.expiry) document.getElementById('expiry-group')?.scrollIntoView({ block: 'center' });
 }
 
 function filePicker(label, cls = 'btn btn-primary', opts = {}) {
@@ -274,15 +268,15 @@ function renderEmpty() {
   // 手機上只要不是從桌面圖示打開，第一步一律先加到桌面
   const needsInstall = isPhone && !platform.standalone && !platform.inApp && !state.tryInBrowser;
 
-  if (everSaved && !platform.inApp) {
-    // 快取遺失急救畫面：不顯示錯誤，直接給大按鈕重選原檔（離線也能用）
+  if ((everSaved || platform.standalone) && !platform.inApp) {
+    // 從桌面打開卻沒有檔案：新使用者與檔案被清掉的人都用同一個大按鈕，選完直接顯示證明
     return h('div', { class: 'content rescue' },
       filePicker([
         h('span', { class: 'icon-chip' }, icon('doc')),
-        h('span', { class: 'rescue-title' }, '檔案未設定或已被系統清除'),
-        h('span', { class: 'rescue-sub' }, '點此重新選取原檔'),
+        h('span', { class: 'rescue-title' }, '點此選取在學證明'),
+        h('span', { class: 'rescue-sub' }, '之前存過但不見了？重新選原檔就好'),
       ], 'rescue-btn'),
-      h('p', { class: 'muted center' }, '原檔通常在「檔案」App 或下載資料夾裡。沒有網路也能重新選取。'),
+      h('p', { class: 'muted center' }, '原檔通常在「檔案」App 或下載資料夾裡。'),
       h('a', { class: 'link center', href: '#/manage', onclick: openManage }, '設定'),
     );
   }
