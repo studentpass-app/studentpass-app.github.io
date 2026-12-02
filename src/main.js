@@ -234,7 +234,6 @@ function renderEmpty() {
   return h('div', { class: 'empty' },
     h('img', { src: 'icons/icon-192.png', class: 'logo', alt: '', width: 72, height: 72 }),
     h('h1', {}, '在學證明隨身夾'),
-    h('p', { class: 'lead' }, '高鐵列車上查票時，', h('b', {}, '不受理當場連網登入學籍系統'), '。先把在學證明存進手機，進隧道、沒訊號也能 1 秒打開。'),
     platform.inApp && inAppNotice(),
     iosNeedsInstall
       ? [
@@ -253,13 +252,7 @@ function renderEmpty() {
 function rulesCard() {
   return h('details', { class: 'card' },
     h('summary', {}, '為什麼需要這個？（高鐵大學生優惠規定）'),
-    h('ul', {},
-      h('li', {}, '乘車時要攜帶本人實體學生證正本。'),
-      h('li', {}, '學生證沒有當學期註冊章（或模糊、免蓋）時，要合併出示當學期的「在學證明」，紙本或', h('b', {}, '事先下載的電子版'), '都可以。'),
-      h('li', {}, '列車上查票不受理連網登入系統查詢，請上車前先下載。'),
-      h('li', {}, '不符規定要照章補票，並加收票價差額 50% 違約金。'),
-    ),
-    h('p', { class: 'muted' }, '規定以台灣高鐵官網最新公告為準。本工具與台灣高鐵無關。'),
+    h('img', { class: 'rules-img', src: 'img/thsr-rules.jpg', alt: '台灣高鐵大學生優惠「搭乘及相關注意事項」截圖：須攜帶實體學生證正本；無當學期註冊章須合併出示在學證明，得為紙本或事先下載之電子版；列車上不受理連網登入學籍系統。', width: 1080, height: 1380, loading: 'lazy' }),
   );
 }
 

@@ -189,3 +189,4 @@ details.card summary { cursor: pointer; font-weight: 600; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.rules-img { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 10px; }
