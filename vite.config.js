@@ -11,7 +11,7 @@ export default defineConfig({
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: '在學證明隨身夾',
-        short_name: '在學證明',
+        short_name: '驗票囉',
         description: '高鐵學生優惠驗票用：離線出示在學證明，檔案只存在你的手機。',
         lang: 'zh-Hant-TW',
         start_url: './',
