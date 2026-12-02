@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <!-- 不限制縮放：出示時要能雙指放大 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- 零追蹤：只允許連到自己的網域（GitHub Pages 無法設 header，所以用 meta） -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="在學證明" />
+    <meta name="description" content="高鐵學生優惠驗票用：離線出示在學證明，檔案只存在你的手機。" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <title>在學證明隨身夾</title>
+  </head>
+  <body class="mode-dark-shell">
+    <div id="app"></div>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <div id="busy" hidden><div class="spinner"></div><div class="busy-text"></div></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

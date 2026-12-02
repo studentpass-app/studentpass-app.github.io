@@ -1,0 +1,24 @@
+{
+  "name": "student-pass",
+  "version": "1.0.0",
+  "description": "在學證明隨身夾：離線出示在學證明的 PWA",
+  "scripts": {
+    "predev": "node scripts/copy-pdfjs.mjs",
+    "dev": "vite --host",
+    "prebuild": "node scripts/copy-pdfjs.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "icons": "node scripts/gen-icons.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "idb": "^8.0.4",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "private": true,
+  "type": "module"
+}
