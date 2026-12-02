@@ -298,3 +298,4 @@ button.grow { width: 100%; border: 0; background: none; text-align: left; font-w
 .sheet .link { align-self: center; }
 .inline-icon { display: inline-flex; vertical-align: -4px; margin-left: 4px; color: var(--accent-strong); }
 .inline-icon svg { width: 18px; height: 18px; }
+.cal-row { border-top: 1px solid var(--border); }

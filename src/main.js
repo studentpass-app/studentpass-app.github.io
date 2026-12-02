@@ -3,7 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import * as db from './db.js';
 import { platform } from './platform.js';
 import { downloadICS, googleCalendarUrl } from './ics.js';
-import { daysUntil, nextOccurrence, fmtDate, guessSemester } from './dates.js';
+import { daysUntil, nextOccurrence, fmtDate } from './dates.js';
 
 // LINE 內建瀏覽器無法安裝、儲存也不可靠：加參數讓 LINE 自動改用外部瀏覽器開啟
 if (platform.isLine && !new URLSearchParams(location.search).has('openExternalBrowser')) {
@@ -418,14 +418,9 @@ function renderManage() {
     h('div', { class: 'content' },
       docBlock,
 
-      h('div', { class: 'group-label' }, '學期與到期日'),
+      h('div', { class: 'group-label' }, '到期日'),
       h('section', { class: 'group', id: 'expiry-group' },
         docs.length > 0 && !meta.expiry && h('div', { class: 'expiry-hint' }, icon('cal'), '設定到期日，到期前提醒你換新'),
-        h('label', { class: 'grow' }, h('span', { class: 'icon-chip' }, icon('book')), h('span', { class: 'grow-label' }, '學期'),
-          h('input', {
-            type: 'text', class: 'val-input', value: meta.semester || '', placeholder: guessSemester(),
-            onchange: (e) => updateMeta({ semester: e.target.value.trim() || null }),
-          })),
         h('label', { class: 'grow' }, h('span', { class: 'icon-chip' }, icon('cal')), h('span', { class: 'grow-label' }, '到期日'),
           h('input', {
             type: 'date', class: 'val-input', value: meta.expiry || '',
@@ -439,6 +434,8 @@ function renderManage() {
           status && h('span', { class: `status status-${status.level}` }, icon(status.level === 'ok' ? 'check' : 'alert'), status.text),
           h('p', { class: 'group-note' }, '高鐵、台鐵規定：第 1 學期證明有效至 3/31，第 2 學期至 10/31。'),
         ),
+        meta.expiry && h('button', { class: 'grow cal-row', onclick: () => showCalendarPrompt(meta.expiry) },
+          h('span', { class: 'icon-chip' }, icon('cal')), '加到行事曆提醒', h('span', { class: 'chev' }, icon('chev'))),
       ),
 
       h('div', { class: 'group-label' }, '隱私'),
@@ -477,7 +474,10 @@ async function setExpiry(expiry) {
 function showCalendarPrompt(expiry) {
   const close = () => sheet.remove();
   const done = () => { close(); toast('已送出行事曆提醒'); };
-  const primary = platform.isAndroid
+  const offline = platform.isAndroid && !navigator.onLine;
+  const primary = offline
+    ? h('p', { class: 'note' }, '目前沒有網路，Google 日曆需要連網。連上網路後，可以在設定頁點「加到行事曆提醒」再加一次。')
+    : platform.isAndroid
     ? h('a', { class: 'btn btn-primary', href: googleCalendarUrl(expiry), target: '_blank', rel: 'noopener', onclick: done }, '加入 Google 日曆')
     : h('button', { class: 'btn btn-primary', onclick: () => { downloadICS(expiry); done(); } }, '加入行事曆');
   const sheet = h('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === sheet) close(); } },
