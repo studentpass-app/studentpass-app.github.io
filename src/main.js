@@ -168,15 +168,49 @@ function filePicker(label, cls = 'btn btn-primary', opts = {}) {
   return h('label', { class: cls }, input, label);
 }
 
+/* ---------- 圖示 ---------- */
+
+const ICONS = {
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="m15 6-6 6 6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+  book: '<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  check: '<path d="m5 12 5 5L20 7"/>',
+  alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4M14 14h3"/>',
+  share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'i');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name];
+  return s;
+}
+
 /* ---------- 到期狀態 ---------- */
 
 function expiryStatus(expiry) {
   if (!expiry) return null;
   const d = daysUntil(expiry);
-  if (d < 0) return { level: 'expired', text: `⛔ 已過期 ${-d} 天（${fmtDate(expiry)}）：請換成當學期的在學證明` };
-  if (d === 0) return { level: 'warn', text: `⚠️ 今天到期（${fmtDate(expiry)}）：請盡快換新` };
-  if (d <= 14) return { level: 'warn', text: `⚠️ 剩 ${d} 天到期（${fmtDate(expiry)}）：記得換新學期的在學證明` };
-  return { level: 'ok', text: `有效至 ${fmtDate(expiry)}・剩 ${d} 天` };
+  if (d < 0) return { level: 'expired', d, short: `已過期 ${-d} 天・請更新證明`, text: `已過期 ${-d} 天` };
+  if (d === 0) return { level: 'soon', d, short: '今天到期・記得換新', text: '今天到期' };
+  if (d <= 14) return { level: 'soon', d, short: `剩 ${d} 天到期・記得換新`, text: `剩 ${d} 天到期` };
+  return { level: 'ok', d, short: `有效・剩 ${d} 天`, text: `有效・剩 ${d} 天` };
+}
+
+// 「115 學年度第 1 學期」→「115-1」，其他寫法原樣顯示
+function shortSemester(s) {
+  if (!s) return '';
+  const m = s.match(/(\d{2,3})\s*學年度?\s*第\s*([12一二])\s*學期/);
+  if (!m) return s;
+  return `${m[1]}-${{ 一: 1, 二: 2 }[m[2]] || m[2]}`;
 }
 
 /* ---------- 畫面：出示 ---------- */
@@ -200,23 +234,30 @@ function renderView() {
     });
   }
 
+  const sem = shortSemester(meta.semester);
+  const pillText = [sem, status?.short].filter(Boolean).join('・');
+
   return h('div', { class: 'viewer' },
-    h('header', { class: 'vbar' },
-      h('div', { class: 'id-warn' }, '⚠️ 驗票須同步出示【實體學生證正本】'),
-      status && status.level !== 'ok' && h('div', { class: `exp exp-${status.level}` }, status.text),
-      h('div', { class: 'vrow' },
-        h('div', { class: 'vinfo' },
-          h('strong', {}, meta.semester || '在學證明'),
-          status?.level === 'ok' && h('span', { class: 'muted' }, status.text),
-        ),
-        h('a', { class: 'gear', href: '#/manage' }, '設定'),
+    h('div', { class: 'vtop' },
+      h('div', { class: 'tab-warn', role: 'note' },
+        icon('id'), h('span', {}, '驗票須同步出示', h('b', {}, '實體學生證正本')),
+        h('a', { class: 'tab-gear', href: '#/manage', 'aria-label': '設定' }, icon('gear')),
       ),
     ),
     pages,
+    pillText && h('div', { class: `pill-status ${status && status.level !== 'ok' ? status.level : ''}`, role: 'status' },
+      h('span', { class: 'sdot' }), pillText),
   );
 }
 
-/* ---------- 畫面：空白／急救 ---------- */
+/* ---------- 畫面：首頁／急救 ---------- */
+
+function hero() {
+  return h('header', { class: 'hero' },
+    h('img', { src: 'icons/icon-192.png', alt: '', width: 84, height: 84 }),
+    h('h1', {}, '在學證明隨身夾'),
+  );
+}
 
 function renderEmpty() {
   const everSaved = ls.get('everSaved') === '1';
@@ -224,82 +265,103 @@ function renderEmpty() {
   // 手機上只要不是從桌面圖示打開，第一步一律先加到桌面
   const needsInstall = isPhone && !platform.standalone && !platform.inApp && !state.tryInBrowser;
 
-  if (everSaved) {
+  if (everSaved && !platform.inApp) {
     // 快取遺失急救畫面：不顯示錯誤，直接給大按鈕重選原檔（離線也能用）
-    return h('div', { class: 'empty rescue' },
-      filePicker(h('span', {},
-        h('span', { class: 'big-icon' }, '📄'),
+    return h('div', { class: 'content rescue' },
+      filePicker([
+        h('span', { class: 'icon-chip' }, icon('doc')),
         h('span', { class: 'rescue-title' }, '檔案未設定或已被系統清除'),
         h('span', { class: 'rescue-sub' }, '點此重新選取原檔'),
-      ), 'rescue-btn'),
+      ], 'rescue-btn'),
       h('p', { class: 'muted center' }, '原檔通常在「檔案」App 或下載資料夾裡。沒有網路也能重新選取。'),
-      h('div', { class: 'id-warn' }, '⚠️ 驗票須同步出示【實體學生證正本】'),
       h('a', { class: 'link center', href: '#/manage' }, '設定'),
     );
   }
 
-  return h('div', { class: 'empty' },
-    h('img', { src: 'icons/icon-192.png', class: 'logo', alt: '', width: 72, height: 72 }),
-    h('h1', {}, '在學證明隨身夾'),
-    platform.inApp && inAppNotice(),
-    needsInstall
-      ? [
-          installCard(true),
-          h('button', { class: 'link center', onclick: () => { state.tryInBrowser = true; render(); } },
-            platform.isIOS ? '先在 Safari 裡試用（存的檔案不會出現在主畫面 App）' : '先在瀏覽器裡試用'),
-        ]
-      : [
-          filePicker('選取在學證明（PDF 或圖片）'),
-          !isPhone && !platform.standalone && installCard(),
-        ],
-    rulesCard(),
-  );
+  let main;
+  if (platform.inApp) main = inAppGuide();
+  else if (needsInstall) {
+    main = [
+      installBlock(),
+      h('button', { class: 'link center', onclick: () => { state.tryInBrowser = true; render(); } },
+        platform.isIOS ? '先在 Safari 裡試用（存的檔案不會出現在主畫面 App）' : '先在瀏覽器裡試用'),
+    ];
+  } else {
+    main = [
+      filePicker([icon('plus'), '選取在學證明（PDF 或圖片）']),
+      !isPhone && !platform.standalone && h('div', { class: 'panel' },
+        h('b', {}, '建議用手機開啟'),
+        h('p', { class: 'muted' }, '這個工具是設計給手機在車上出示用的。電腦上也能存檔測試。')),
+    ];
+  }
+
+  return h('div', {}, hero(), h('div', { class: 'content' }, main, rulesCard()));
 }
 
 function rulesCard() {
   const img = (src, alt, w, hgt) => h('img', { class: 'rules-img', src, alt, width: w, height: hgt, loading: 'lazy' });
-  return h('details', { class: 'card' },
-    h('summary', {}, '為什麼需要這個？（高鐵／台鐵大學生優惠規定）'),
-    h('h3', { class: 'rules-label' }, '台灣高鐵'),
-    img('img/thsr-rules.jpg', '台灣高鐵「搭乘及相關注意事項」截圖：乘車應攜帶本人實體學生證正本；若無當學期註冊章，須合併出示當學期在學證明，得為紙本或事先下載之電子版；列車上查驗票時不受理連網登入系統，請於上車前先行下載。', 1080, 1380),
-    h('h3', { class: 'rules-label' }, '臺鐵'),
-    img('img/tra-rules.jpg', '臺鐵「乘車及查驗規定」截圖：須攜帶本人有效學生證正本；如未蓋註冊章，應另備當學期在學證明佐證，得以紙本、電子檔或於查驗時連網出示。', 1080, 952),
-    h('p', { class: 'muted rules-note' }, '規定以台灣高鐵、臺鐵公司官網最新公告為準。本工具與台灣高鐵、臺鐵公司無關。'),
+  return h('details', { class: 'rules' },
+    h('summary', {}, h('span', { class: 'icon-chip' }, icon('book')), '高鐵／台鐵大學生優惠規定', h('span', { class: 'chev' }, icon('chev'))),
+    h('div', { class: 'rules-body' },
+      h('h3', { class: 'rules-label' }, '台灣高鐵'),
+      img('img/thsr-rules.jpg', '台灣高鐵「搭乘及相關注意事項」截圖：乘車應攜帶本人實體學生證正本；若無當學期註冊章，須合併出示當學期在學證明，得為紙本或事先下載之電子版；列車上查驗票時不受理連網登入系統，請於上車前先行下載。', 1080, 1380),
+      h('h3', { class: 'rules-label' }, '臺鐵'),
+      img('img/tra-rules.jpg', '臺鐵「乘車及查驗規定」截圖：須攜帶本人有效學生證正本；如未蓋註冊章，應另備當學期在學證明佐證，得以紙本、電子檔或於查驗時連網出示。', 1080, 952),
+      h('p', { class: 'muted rules-note' }, '規定以台灣高鐵、臺鐵公司官網最新公告為準。本工具與台灣高鐵、臺鐵公司無關。'),
+    ),
   );
 }
 
-function inAppNotice() {
-  return h('div', { class: 'card card-warn' },
-    h('strong', {}, `你正在 ${platform.inAppName} 的內建瀏覽器裡`),
-    h('p', {}, '這裡無法加到手機桌面，存的檔案也可能被清掉。請點右上角「⋯」選「以瀏覽器開啟」，',
-      platform.isIOS ? '用 Safari 開啟。' : '用 Chrome 開啟。'),
+/* ---------- 在 LINE／FB／IG 裡打開：教學改用 Safari／Chrome ---------- */
+
+function tlStep(n, text, mock) {
+  return h('li', { class: 'tl' }, h('span', { class: 'dot' }, n), h('div', { class: 'tl-body' }, h('div', { class: 'tl-text' }, text), mock));
+}
+
+function inAppGuide() {
+  const browser = platform.isIOS ? 'Safari' : 'Chrome';
+  const dots = platform.isIOS ? '⋯' : '⋮';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(location.origin + location.pathname);
+      toast(`已複製網址，打開 ${browser} 貼上即可`);
+    } catch {
+      toast('無法自動複製，請長按上方網址複製');
+    }
+  };
+  return h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('span', { class: 'tag' }, '第一步'), h('b', {}, `改用 ${browser} 打開`)),
+    h('p', { class: 'muted' }, `${platform.inAppName || 'App'} 的內建瀏覽器沒辦法加到桌面，存的檔案也可能被清掉。`),
+    h('ol', { class: 'timeline' },
+      tlStep(1, `點右上角的「${dots}」`,
+        h('div', { class: 'mock' }, h('span', { class: 'url' }, location.host), h('span', { class: 'hl' }, dots))),
+      tlStep(2, `選「以外部瀏覽器開啟」或「在 ${browser} 中開啟」`,
+        h('div', { class: 'menu' }, h('div', {}, '複製連結'), h('div', { class: 'on' }, `在 ${browser} 中開啟`), h('div', {}, '分享…'))),
+      tlStep(3, `在 ${browser} 裡${platform.isIOS ? '加入主畫面' : '加到手機桌面'}`, null),
+    ),
+    h('button', { class: 'btn', style: 'margin-top:14px', onclick: copy }, '找不到？複製網址'),
   );
 }
 
-/* ---------- 安裝引導 ---------- */
+/* ---------- 加到桌面 ---------- */
 
-function installCard(firstStep = false) {
-  if (platform.standalone) {
-    return h('div', { class: 'card' }, h('strong', {}, '✓ 已從手機桌面開啟'), h('p', { class: 'muted' }, '可以離線使用。'));
-  }
-  if (platform.inApp) return inAppNotice();
-
+function installBlock() {
   if (platform.isIOS) {
-    return h('div', { class: 'card card-accent' },
-      h('strong', {}, firstStep ? '第一步：先加到主畫面' : '加到主畫面'),
+    // iPhone 沒有一鍵安裝，只能從 Safari 的分享選單加
+    return h('section', { class: 'panel' },
+      h('div', { class: 'panel-head' }, h('span', { class: 'tag' }, '第一步'), h('b', {}, '先加到主畫面')),
       platform.isIOSOtherBrowser && h('p', { class: 'muted' }, '建議改用 Safari 操作，步驟最穩定。'),
-      h('ol', { class: 'steps' },
-        h('li', {}, '點 Safari 下方的「分享」按鈕（方框加向上箭頭）'),
-        h('li', {}, '往下滑，選「加入主畫面」，再點「加入」'),
-        h('li', {}, h('b', {}, '回到主畫面點新圖示打開，在那裡選取在學證明')),
+      h('ol', { class: 'timeline' },
+        tlStep(1, ['點 Safari 的「分享」', h('span', { class: 'inline-icon' }, icon('share'))], null),
+        tlStep(2, '往下滑，選「加入主畫面」', null),
+        tlStep(3, h('b', {}, '從主畫面的「驗票囉」打開，再選在學證明'), null),
       ),
-      h('p', { class: 'note' }, '⚠️ iPhone 上 Safari 和主畫面 App 的儲存空間是分開的：在 Safari 存的檔案，從主畫面打開會看不到。刪掉主畫面圖示也會一起刪掉檔案，請保留原檔。'),
+      h('p', { class: 'note' }, 'Safari 和主畫面 App 的儲存空間是分開的：在 Safari 存的檔案，從主畫面打開會看不到。'),
     );
   }
 
   if (state.installPrompt) {
-    return h('div', { class: 'card card-accent' },
-      h('strong', {}, firstStep ? '第一步：先加到手機桌面' : '加到手機桌面，沒網路也打得開'),
+    return [
       h('button', {
         class: 'btn btn-primary',
         onclick: async () => {
@@ -309,79 +371,94 @@ function installCard(firstStep = false) {
           await p.userChoice.catch(() => {});
           render();
         },
-      }, '＋ 加到手機桌面'),
-      firstStep && h('p', { class: 'muted' }, '加好後從桌面圖示打開，再選取在學證明。'),
-    );
+      }, icon('plus'), '加到手機桌面'),
+      h('p', { class: 'muted center' }, '加好後從桌面的「驗票囉」打開，再選取在學證明。'),
+    ];
   }
 
-  if (platform.isAndroid) {
-    return h('div', { class: 'card card-accent' },
-      h('strong', {}, firstStep ? '第一步：先加到手機桌面' : '加到手機桌面'),
-      platform.isSamsung
-        ? h('ol', { class: 'steps' }, h('li', {}, '點下方選單「≡」'), h('li', {}, '選「新增頁面至」→「主畫面」'))
-        : h('ol', { class: 'steps' }, h('li', {}, '點右上角「⋮」'), h('li', {}, '選「安裝應用程式」或「加到主畫面」')),
-      h('p', { class: 'muted' }, firstStep ? '加好後從桌面圖示打開，再選取在學證明。' : '在瀏覽器裡存的檔案，加到桌面後一樣看得到。'),
-    );
-  }
-
-  return h('div', { class: 'card' },
-    h('strong', {}, '建議用手機開啟'),
-    h('p', { class: 'muted' }, '這個工具是設計給手機在車上出示用的。電腦上也能存檔測試。'),
+  // 還沒收到一鍵安裝事件（或瀏覽器不支援）：只給一行文字
+  return h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('span', { class: 'tag' }, '第一步'), h('b', {}, '先加到手機桌面')),
+    h('p', {}, platform.isSamsung
+      ? '點下方選單「≡」→「新增頁面至」→「主畫面」。'
+      : '點右上角「⋮」→「安裝應用程式」或「加到主畫面」。'),
+    h('p', { class: 'muted' }, '加好後從桌面的「驗票囉」打開，再選取在學證明。'),
   );
 }
 
 /* ---------- 畫面：設定 ---------- */
 
-function section(title, ...body) {
-  return h('section', { class: 'card' }, h('h2', {}, title), ...body);
+function docSummary(docs) {
+  if (docs.length > 1) return `${docs.length} 個檔案・已存在這支手機`;
+  const d = docs[0];
+  return d.kind === 'pdf' ? `PDF・${d.pages.length} 頁・已存在這支手機` : '圖片・已存在這支手機';
 }
 
 function renderManage() {
   const { docs, meta } = state;
-
-  const dateInput = h('input', {
-    type: 'date', value: meta.expiry || '', class: 'input',
-    onchange: (e) => setExpiry(e.target.value || null),
-  });
-  const semesterInput = h('input', {
-    type: 'text', value: meta.semester || '', class: 'input', placeholder: guessSemester(),
-    onchange: (e) => updateMeta({ semester: e.target.value.trim() || null }),
-  });
   const status = expiryStatus(meta.expiry);
+  const sem1 = nextOccurrence(3, 31);
+  const sem2 = nextOccurrence(10, 31);
 
-  return h('div', { class: 'manage' },
-    h('header', { class: 'mbar' },
-      docs.length ? h('a', { class: 'back', href: '#' }, '← 出示畫面') : h('a', { class: 'back', href: '#' }, '← 返回'),
-      h('h1', {}, '設定'),
-    ),
+  let docBlock;
+  if (docs.length) {
+    const first = docs[0];
+    const p = first.kind === 'pdf' ? first.pages[0] : { data: first.original, mime: first.mime };
+    docBlock = h('section', { class: 'panel doc-card' },
+      h('img', { class: 'thumb', src: blobUrl(p.data, p.mime), alt: '' }),
+      h('div', { class: 'doc-meta' }, h('b', {}, '在學證明'), h('span', {}, docSummary(docs))),
+      filePicker('更換', 'btn-sm', { replace: true }),
+    );
+  } else {
+    docBlock = filePicker([icon('plus'), '選取在學證明（PDF 或圖片）']);
+  }
 
-    docs.length
-      ? filePicker('更換在學證明', 'btn', { replace: true })
-      : filePicker('選取在學證明（PDF 或圖片）'),
+  const segBtn = (date, label, md) => h('button', {
+    class: meta.expiry === date ? 'on' : null,
+    'aria-pressed': meta.expiry === date ? 'true' : 'false',
+    onclick: () => setExpiry(date),
+  }, label, h('small', {}, `${md} 到期`));
 
-    section('學期與到期日',
-      h('label', { class: 'field' }, h('span', {}, '這份證明是哪個學期'),
-        h('div', { class: 'row' }, semesterInput,
-          h('button', { class: 'btn-sm', onclick: () => updateMeta({ semester: guessSemester() }) }, '填入本學期'))),
-      h('label', { class: 'field' }, h('span', {}, '到期日'), dateInput),
-      h('div', { class: 'row wrap' },
-        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(3, 31)) }, `第 1 學期證明（${fmtDate(nextOccurrence(3, 31))}）`),
-        h('button', { class: 'chip', onclick: () => setExpiry(nextOccurrence(10, 31)) }, `第 2 學期證明（${fmtDate(nextOccurrence(10, 31))}）`),
+  return h('div', {},
+    h('nav', { class: 'topbar' }, h('a', { class: 'back', href: '#' }, icon('back'), docs.length ? '出示畫面' : '返回')),
+    h('h1', { class: 'big-title' }, '設定'),
+    h('div', { class: 'content' },
+      docBlock,
+
+      h('div', { class: 'group-label' }, '學期與到期日'),
+      h('section', { class: 'group' },
+        h('label', { class: 'grow' }, h('span', { class: 'icon-chip' }, icon('book')), h('span', { class: 'grow-label' }, '學期'),
+          h('input', {
+            type: 'text', class: 'val-input', value: meta.semester || '', placeholder: guessSemester(),
+            onchange: (e) => updateMeta({ semester: e.target.value.trim() || null }),
+          })),
+        h('label', { class: 'grow' }, h('span', { class: 'icon-chip' }, icon('cal')), h('span', { class: 'grow-label' }, '到期日'),
+          h('input', {
+            type: 'date', class: 'val-input', value: meta.expiry || '',
+            onchange: (e) => setExpiry(e.target.value || null),
+          })),
+        h('div', { class: 'seg', role: 'group', 'aria-label': '快速設定到期日' },
+          segBtn(sem1, '第 1 學期證明', '3/31'),
+          segBtn(sem2, '第 2 學期證明', '10/31'),
+        ),
+        h('div', { class: 'status-wrap' },
+          status && h('span', { class: `status status-${status.level}` }, icon(status.level === 'ok' ? 'check' : 'alert'), status.text),
+          h('p', { class: 'group-note' }, '高鐵、台鐵規定：第 1 學期證明有效至 3/31，第 2 學期至 10/31。'),
+        ),
       ),
-      status && h('p', { class: `exp-inline exp-${status.level}` }, status.text),
-      h('p', { class: 'muted' }, '高鐵、台鐵規定：第 1 學期在學證明有效至 3/31，第 2 學期至 10/31。剩 14 天內，出示畫面會顯示黃色提醒，過期顯示紅色。'),
-    ),
 
-    section('儲存與隱私',
-      h('p', { id: 'storage-info', class: 'muted' }, '讀取中…'),
-      h('ul', { class: 'muted' },
-        h('li', {}, '檔案只存在這支手機的瀏覽器裡，不會上傳，本站也沒有任何廣告或追蹤碼。'),
-        h('li', {}, '清除瀏覽器資料、刪除主畫面圖示，或手機空間不足時，檔案可能被刪除。', h('b', {}, '請保留原檔'), '，被清掉時打開 App 就能直接重選。'),
+      h('div', { class: 'group-label' }, '隱私'),
+      h('section', { class: 'group' },
+        h('div', { class: 'grow' }, h('span', { class: 'icon-chip' }, icon('lock')),
+          h('div', { class: 'grow-text' }, '檔案只存在這支手機，不會上傳，也沒有廣告或追蹤碼',
+            h('small', {}, '清除瀏覽器資料或刪除桌面圖示時檔案會消失，請保留原檔。'),
+            h('small', { id: 'storage-info' }, ''))),
+        docs.length > 0 && h('button', { class: 'grow danger', onclick: clearEverything },
+          h('span', { class: 'icon-chip', style: 'background:transparent;color:inherit' }, icon('trash')), '清除全部資料'),
       ),
-      docs.length > 0 && h('button', { class: 'btn danger', onclick: clearEverything }, '清除全部資料'),
-    ),
 
-    h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關'),
+      h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關'),
+    ),
   );
 }
 
@@ -390,10 +467,10 @@ async function fillStorageInfo() {
   if (!el) return;
   const info = await db.storageInfo();
   const parts = [];
-  if (info.persisted === true) parts.push('✓ 已取得持久化儲存（較不會被系統自動清除）');
-  else if (info.persisted === false) parts.push('尚未取得持久化儲存：瀏覽器可能在空間不足時清除檔案');
-  if (info.usage != null) parts.push(`目前使用約 ${(info.usage / 1024 / 1024).toFixed(1)} MB`);
-  el.textContent = parts.join('・') || '此瀏覽器不提供儲存狀態資訊';
+  if (info.persisted === true) parts.push('已取得持久化儲存');
+  else if (info.persisted === false) parts.push('尚未取得持久化儲存');
+  if (info.usage != null) parts.push(`使用約 ${(info.usage / 1024 / 1024).toFixed(1)} MB`);
+  el.textContent = parts.join('・');
 }
 
 async function setExpiry(expiry) {
@@ -411,7 +488,7 @@ function showCalendarPrompt(expiry) {
     : h('button', { class: 'btn btn-primary', onclick: () => { downloadICS(expiry); done(); } }, '加入行事曆');
   const sheet = h('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === sheet) close(); } },
     h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cal-title' },
-      h('h2', { id: 'cal-title' }, '要加到行事曆嗎？'),
+      h('h2', { id: 'cal-title' }, h('span', { class: 'icon-chip' }, icon('cal')), '要加到行事曆嗎？'),
       h('p', { class: 'muted' }, `到期日 ${fmtDate(expiry)}。到期前 7 天與前 1 天早上 9 點會提醒你換新的在學證明。`),
       primary,
       platform.isAndroid && h('button', { class: 'link', onclick: () => { downloadICS(expiry); done(); } }, '用其他行事曆（下載 .ics）'),
@@ -452,11 +529,13 @@ function render() {
   const r = route();
   let view;
   if (state.dbError) {
-    view = h('div', { class: 'empty' },
-      h('h1', {}, '無法使用本機儲存'),
-      h('p', { class: 'lead' }, '這個瀏覽器（可能是無痕模式或內建瀏覽器）不允許儲存檔案。請改用 Safari 或 Chrome 一般模式開啟。'),
-      platform.inApp && inAppNotice(),
-    );
+    view = h('div', {}, hero(), h('div', { class: 'content' },
+      platform.inApp
+        ? inAppGuide()
+        : h('section', { class: 'panel' },
+            h('b', {}, '無法使用本機儲存'),
+            h('p', { class: 'muted' }, '這個瀏覽器（可能是無痕模式）不允許儲存檔案。請改用 Safari 或 Chrome 一般模式開啟。')),
+    ));
   } else if (r === 'manage') {
     view = renderManage();
   } else if (state.docs.length) {
@@ -466,7 +545,6 @@ function render() {
   }
 
   document.body.classList.toggle('mode-view', r === 'view' && state.docs.length > 0);
-  document.body.classList.toggle('mode-dark-shell', r === 'view');
   app.replaceChildren(view);
 
   if (r === 'manage') fillStorageInfo();

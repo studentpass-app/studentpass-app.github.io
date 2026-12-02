@@ -9,7 +9,8 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F8F7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1514" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,7 +21,7 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>在學證明隨身夾</title>
   </head>
-  <body class="mode-dark-shell">
+  <body>
     <div id="app"></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <div id="busy" hidden><div class="spinner"></div><div class="busy-text"></div></div>
