@@ -242,7 +242,6 @@ function renderEmpty() {
         ]
       : [
           filePicker('選取在學證明（PDF 或圖片）'),
-          h('p', { class: 'muted center' }, '可一次選多個檔案。檔案只存在這支手機，不會上傳到任何地方。'),
           !platform.standalone && !platform.inApp && installCard(),
         ],
     rulesCard(),
