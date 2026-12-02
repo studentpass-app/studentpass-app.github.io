@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 const svg = readFileSync(new URL('../public/icons/icon.svg', import.meta.url), 'utf8');
 // maskable：滿版底色、圖案縮到中央 80% 安全區，避免 Android 桌面切邊
 const maskable = svg
-  .replace('rx="112" fill="#0f172a"/>', 'fill="#0f172a"/><g transform="translate(51.2 51.2) scale(0.8)">')
+  .replace('rx="112" fill="#ffffff"/>', 'fill="#ffffff"/><g transform="translate(51.2 51.2) scale(0.8)">')
   .replace('</svg>', '</g></svg>');
 
 const jobs = [
