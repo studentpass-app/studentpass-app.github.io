@@ -252,6 +252,7 @@ function rulesCard() {
   return h('details', { class: 'card' },
     h('summary', {}, '為什麼需要這個？（高鐵大學生優惠規定）'),
     h('img', { class: 'rules-img', src: 'img/thsr-rules.jpg', alt: '台灣高鐵大學生優惠「搭乘及相關注意事項」截圖：須攜帶實體學生證正本；無當學期註冊章須合併出示在學證明，得為紙本或事先下載之電子版；列車上不受理連網登入學籍系統。', width: 1080, height: 1380, loading: 'lazy' }),
+    h('p', { class: 'muted rules-note' }, '規定以台灣高鐵官網最新公告為準。本工具與台灣高鐵無關。'),
   );
 }
 
