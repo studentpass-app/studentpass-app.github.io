@@ -2,7 +2,7 @@
 import { addDays } from './dates.js';
 
 const escapeText = (s) =>
-  s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 // 每行最多 75 octets（UTF-8），續行以空白開頭；不切斷中文字的多位元組
 function fold(line) {

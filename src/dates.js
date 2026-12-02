@@ -31,11 +31,3 @@ export function nextOccurrence(month, day, from = new Date()) {
 
 export const fmtDate = (s) => s.replaceAll('-', '/');
 
-/** 依今天推測學期（8 月起為第 1 學期，2–7 月為第 2 學期） */
-export function guessSemester(d = new Date()) {
-  const y = d.getFullYear();
-  const m = d.getMonth() + 1;
-  if (m >= 8) return `${y - 1911} 學年度第 1 學期`;
-  if (m === 1) return `${y - 1912} 學年度第 1 學期`;
-  return `${y - 1912} 學年度第 2 學期`;
-}

@@ -253,7 +253,6 @@ button.grow { width: 100%; border: 0; background: none; text-align: left; font-w
 }
 .page { display: block; width: 100%; max-width: 900px; height: auto; background: #fff; }
 .doc-caption { color: var(--muted); font-size: 13px; padding-top: 8px; align-self: stretch; text-align: center; }
-.pages > .doc-caption:first-child { display: none; }
 .expiry-hint {
   display: flex; align-items: center; gap: 8px; padding: 10px 16px;
   background: var(--warn-soft); color: var(--warn-text); font-size: 14px; font-weight: 700;
@@ -299,3 +298,6 @@ button.grow { width: 100%; border: 0; background: none; text-align: left; font-w
 .inline-icon { display: inline-flex; vertical-align: -4px; margin-left: 4px; color: var(--accent-strong); }
 .inline-icon svg { width: 18px; height: 18px; }
 .cal-row { border-top: 1px solid var(--border); }
+
+.btn-gap { margin-top: 14px; }
+.icon-chip.plain { background: transparent; color: inherit; }

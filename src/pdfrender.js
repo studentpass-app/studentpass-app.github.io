@@ -1,5 +1,5 @@
 // PDF.js（legacy build 支援較舊的 iOS Safari）。存檔時把每一頁轉成高解析 PNG，
-// 出示時只顯示圖片：開啟快、可原生雙指縮放、放大不糊。原始 PDF 另外保留。
+// 出示時只顯示圖片：開啟快、可原生雙指縮放、放大不糊。原始 PDF 不保留，省空間。
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
@@ -7,6 +7,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 const assetBase = new URL('pdfjs/', document.baseURI).href;
 const TARGET_WIDTH = 2000; // A4 約 240 dpi
+const MAX_PAGES = 10;
 const MAX_PIXELS = 12_000_000; // iOS canvas 面積上限約 16.7M，保留餘裕
 
 export async function pdfToImages(buffer, onProgress = () => {}) {
@@ -32,6 +33,7 @@ export async function pdfToImages(buffer, onProgress = () => {}) {
 
   const pages = [];
   try {
+    if (doc.numPages > MAX_PAGES) throw new Error(`這份 PDF 有 ${doc.numPages} 頁，最多只支援 ${MAX_PAGES} 頁，請只下載在學證明那幾頁`);
     for (let i = 1; i <= doc.numPages; i++) {
       onProgress(i, doc.numPages);
       const page = await doc.getPage(i);

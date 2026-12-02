@@ -10,6 +10,11 @@ if (platform.isLine && !new URLSearchParams(location.search).has('openExternalBr
   const u = new URL(location.href);
   u.searchParams.set('openExternalBrowser', '1');
   location.replace(u.href);
+} else if (!platform.isLine && new URLSearchParams(location.search).has('openExternalBrowser')) {
+  // 已經跳到外部瀏覽器：把參數拿掉，加到桌面時才不會帶著它
+  const u = new URL(location.href);
+  u.searchParams.delete('openExternalBrowser');
+  history.replaceState(history.state, '', u.href);
 }
 
 const app = document.getElementById('app');
@@ -22,6 +27,8 @@ const state = {
   installPrompt: null,
   busy: null,
   tryInBrowser: false,
+  updateReady: false,
+  lastRoute: null,
 };
 
 /* ---------- 小工具 ---------- */
@@ -116,14 +123,14 @@ async function canDisplayImage(buf, mime) {
   }
 }
 
-async function processFile(file, label) {
+async function processFile(file) {
   const buf = await file.arrayBuffer();
   if (looksLikePdf(file, buf)) {
-    setBusy(`${label}載入 PDF 引擎…`);
+    setBusy('載入 PDF 引擎…');
     const { pdfToImages } = await import('./pdfrender.js');
-    const pages = await pdfToImages(buf, (i, n) => setBusy(`${label}轉換第 ${i} / ${n} 頁…`));
+    const pages = await pdfToImages(buf, (i, n) => setBusy(`轉換第 ${i} / ${n} 頁…`));
     if (!pages.length) throw new Error('這份 PDF 沒有任何頁面');
-    return { id: newId(), name: file.name, kind: 'pdf', mime: 'application/pdf', original: buf, pages };
+    return { id: newId(), name: file.name, kind: 'pdf', mime: 'application/pdf', pages };
   }
   const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
   if (file.type.startsWith('image/') || isHeic) {
@@ -138,49 +145,44 @@ async function processFile(file, label) {
   throw new Error('只支援 PDF 或圖片檔（JPG、PNG、WebP）');
 }
 
-async function addFiles(fileList, { replace = false } = {}) {
-  const files = [...fileList];
-  if (!files.length) return;
-  const errors = [];
-  const oldIds = replace ? state.docs.map((d) => d.id) : [];
-  let added = 0;
-  let order = state.docs.reduce((m, d) => Math.max(m, d.order), 0);
-  for (const [i, file] of files.entries()) {
-    const label = files.length > 1 ? `（${i + 1}/${files.length}）` : '';
-    try {
-      setBusy(`${label}讀取 ${file.name}…`);
-      const doc = await processFile(file, label);
-      doc.order = ++order;
-      doc.addedAt = Date.now();
-      await db.putDoc(doc);
-      added++;
-    } catch (e) {
-      errors.push(`${file.name}：${e.message || e}`);
-    }
+// 一次只存一個檔案（多頁 PDF 本來就是單一檔案）；已有證明時一律覆蓋
+async function addFile(file) {
+  if (!file) return;
+  const replace = state.docs.length > 0;
+  const oldIds = state.docs.map((d) => d.id);
+  let error = null;
+  try {
+    setBusy(`讀取 ${file.name}…`);
+    const doc = await processFile(file);
+    doc.order = 1;
+    doc.addedAt = Date.now();
+    await db.putDoc(doc);
+    // 新檔成功存好才刪舊檔，失敗時保留原本的證明
+    for (const id of oldIds) await db.deleteDoc(id);
+  } catch (e) {
+    error = e?.name === 'QuotaExceededError'
+      ? '手機儲存空間不足，請清出一些空間後再試'
+      : e?.message || String(e);
   }
-  // 更換：新檔成功存好才刪舊檔，失敗時保留原本的證明
-  if (added) for (const id of oldIds) await db.deleteDoc(id);
   setBusy(null);
   await loadState();
   if (state.docs.length) {
     ls.set('everSaved', '1');
-    const persisted = await db.requestPersist();
-    state.persisted = persisted;
+    state.persisted = await db.requestPersist();
   }
   // 存好後一律先顯示證明（可能正在驗票時重選）；還沒設到期日就用會自動消失的提示，不跳頁
-  if (errors.length) alert(`以下檔案無法加入：\n\n${errors.join('\n')}`);
-  else if (state.docs.length && !state.meta.expiry) toast('已存好 ✓ 記得設定到期日', '設定', openManage, { autoHide: true });
+  if (error) alert(`無法加入 ${file.name}：\n\n${error}`);
+  else if (!state.meta.expiry) toast('已存好 ✓ 記得設定到期日', '設定', openManage, { autoHide: true });
   else toast(replace ? '已更換 ✓' : '已存到這支手機 ✓');
   render();
 }
 
-function filePicker(label, cls = 'btn btn-primary', opts = {}) {
+function filePicker(label, cls = 'btn btn-primary') {
   const input = h('input', {
     type: 'file',
     accept: 'application/pdf,.pdf,image/*,.heic,.heif',
-    multiple: true,
     hidden: true,
-    onchange: (e) => { addFiles(e.target.files, opts); e.target.value = ''; },
+    onchange: (e) => { addFile(e.target.files[0]); e.target.value = ''; },
   });
   return h('label', { class: cls }, input, label);
 }
@@ -216,16 +218,17 @@ function icon(name) {
 function expiryStatus(expiry) {
   if (!expiry) return null;
   const d = daysUntil(expiry);
-  if (d < 0) return { level: 'expired', d, short: `已過期 ${-d} 天・請更新證明`, text: `已過期 ${-d} 天` };
-  if (d === 0) return { level: 'soon', d, short: '今天到期・記得換新', text: '今天到期' };
-  if (d <= 14) return { level: 'soon', d, short: `剩 ${d} 天到期・記得換新`, text: `剩 ${d} 天到期` };
-  return { level: 'ok', d, short: `有效・剩 ${d} 天`, text: `有效・剩 ${d} 天` };
+  if (d < 0) return { level: 'expired', d, text: `已過期 ${-d} 天` };
+  if (d === 0) return { level: 'soon', d, text: '今天到期' };
+  if (d <= 14) return { level: 'soon', d, text: `剩 ${d} 天到期` };
+  return { level: 'ok', d, text: `有效・剩 ${d} 天` };
 }
 
 /* ---------- 畫面：出示 ---------- */
 
+// 出示畫面刻意不顯示到期日、更新提示或任何紅點：驗票時只給看證明本身，不多送資訊
 function renderView() {
-  const { meta, docs } = state;
+  const { docs } = state;
   const pages = h('main', { class: 'pages' });
 
   for (const doc of docs) {
@@ -342,7 +345,7 @@ function inAppGuide() {
         h('div', { class: 'menu' }, h('div', {}, '複製連結'), h('div', { class: 'on' }, `在 ${browser} 中開啟`), h('div', {}, '分享…'))),
       tlStep(3, `在 ${browser} 裡${platform.isIOS ? '加入主畫面' : '加到手機桌面'}`, null),
     ),
-    h('button', { class: 'btn', style: 'margin-top:14px', onclick: copy }, '找不到？複製網址'),
+    h('button', { class: 'btn btn-gap', onclick: copy }, '找不到？複製網址'),
   );
 }
 
@@ -410,7 +413,7 @@ function renderManage() {
     docBlock = h('section', { class: 'panel doc-card' },
       h('img', { class: 'thumb', src: blobUrl(p.data, p.mime), alt: '' }),
       h('div', { class: 'doc-meta' }, h('b', {}, '在學證明'), h('span', {}, docSummary(docs))),
-      filePicker('更換', 'btn-sm', { replace: true }),
+      filePicker('更換', 'btn-sm'),
     );
   } else {
     docBlock = filePicker([icon('plus'), '選取在學證明（PDF 或圖片）']);
@@ -426,6 +429,7 @@ function renderManage() {
     h('nav', { class: 'topbar' }, h('a', { class: 'back', href: './', onclick: backToView }, icon('back'), docs.length ? '出示畫面' : '返回')),
     h('h1', { class: 'big-title' }, '設定'),
     h('div', { class: 'content' },
+      state.updateReady && h('button', { class: 'btn btn-primary', onclick: () => updateSW(true) }, '有新版本，點此更新'),
       docBlock,
 
       h('div', { class: 'group-label' }, '到期日'),
@@ -455,8 +459,10 @@ function renderManage() {
             h('small', {}, '清除瀏覽器資料或刪除桌面圖示時檔案會消失，請保留原檔。'),
             h('small', { id: 'storage-info' }, ''))),
         docs.length > 0 && h('button', { class: 'grow danger', onclick: clearEverything },
-          h('span', { class: 'icon-chip', style: 'background:transparent;color:inherit' }, icon('trash')), '清除全部資料'),
+          h('span', { class: 'icon-chip plain' }, icon('trash')), '清除全部資料'),
       ),
+
+      rulesCard(),
 
       h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關', h('br'), '由 xingyue0414 製作・',
         h('a', { href: 'https://github.com/xingyue0414/student-pass', target: '_blank', rel: 'noopener' }, 'GitHub')),
@@ -560,7 +566,11 @@ function render() {
   app.replaceChildren(view);
 
   if (r === 'manage') fillStorageInfo();
-  window.scrollTo(0, 0);
+  if (r !== state.lastRoute) {
+    state.lastRoute = r;
+    document.querySelectorAll('.sheet-backdrop').forEach((el) => el.remove());
+    window.scrollTo(0, 0);
+  }
 }
 
 window.addEventListener('hashchange', render);
@@ -574,9 +584,14 @@ window.addEventListener('appinstalled', () => {
   toast('已加到手機桌面 ✓ 請從桌面圖示打開');
 });
 
+const isViewing = () => route() === 'view' && state.docs.length > 0;
 const updateSW = registerSW({
-  onNeedRefresh() { toast('有新版本可用', '更新', () => updateSW(true)); },
-  onOfflineReady() { toast('✓ 已可離線使用，進隧道也打得開'); },
+  // 新版本只在設定頁顯示更新按鈕，出示畫面維持零干擾
+  onNeedRefresh() {
+    state.updateReady = true;
+    if (state.loaded && route() === 'manage') render();
+  },
+  onOfflineReady() { if (!isViewing()) toast('✓ 已可離線使用，進隧道也打得開'); },
 });
 
 await loadState();
