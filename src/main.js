@@ -215,7 +215,9 @@ function renderView() {
 
 function renderEmpty() {
   const everSaved = ls.get('everSaved') === '1';
-  const iosNeedsInstall = platform.isIOS && !platform.standalone && !platform.inApp && !state.tryInBrowser;
+  const isPhone = platform.isIOS || platform.isAndroid;
+  // 手機上只要不是從桌面圖示打開，第一步一律先加到桌面
+  const needsInstall = isPhone && !platform.standalone && !platform.inApp && !state.tryInBrowser;
 
   if (everSaved) {
     // 快取遺失急救畫面：不顯示錯誤，直接給大按鈕重選原檔（離線也能用）
@@ -235,14 +237,15 @@ function renderEmpty() {
     h('img', { src: 'icons/icon-192.png', class: 'logo', alt: '', width: 72, height: 72 }),
     h('h1', {}, '在學證明隨身夾'),
     platform.inApp && inAppNotice(),
-    iosNeedsInstall
+    needsInstall
       ? [
-          installCard(),
-          h('button', { class: 'link center', onclick: () => { state.tryInBrowser = true; render(); } }, '先在 Safari 裡試用（存的檔案不會出現在主畫面 App）'),
+          installCard(true),
+          h('button', { class: 'link center', onclick: () => { state.tryInBrowser = true; render(); } },
+            platform.isIOS ? '先在 Safari 裡試用（存的檔案不會出現在主畫面 App）' : '先在瀏覽器裡試用'),
         ]
       : [
           filePicker('選取在學證明（PDF 或圖片）'),
-          !platform.standalone && !platform.inApp && installCard(),
+          !isPhone && !platform.standalone && installCard(),
         ],
     rulesCard(),
   );
@@ -266,7 +269,7 @@ function inAppNotice() {
 
 /* ---------- 安裝引導 ---------- */
 
-function installCard() {
+function installCard(firstStep = false) {
   if (platform.standalone) {
     return h('div', { class: 'card' }, h('strong', {}, '✓ 已從手機桌面開啟'), h('p', { class: 'muted' }, '可以離線使用。'));
   }
@@ -274,7 +277,7 @@ function installCard() {
 
   if (platform.isIOS) {
     return h('div', { class: 'card card-accent' },
-      h('strong', {}, '第一步：先加到主畫面'),
+      h('strong', {}, firstStep ? '第一步：先加到主畫面' : '加到主畫面'),
       platform.isIOSOtherBrowser && h('p', { class: 'muted' }, '建議改用 Safari 操作，步驟最穩定。'),
       h('ol', { class: 'steps' },
         h('li', {}, '點 Safari 下方的「分享」按鈕（方框加向上箭頭）'),
@@ -287,7 +290,7 @@ function installCard() {
 
   if (state.installPrompt) {
     return h('div', { class: 'card card-accent' },
-      h('strong', {}, '加到手機桌面，沒網路也打得開'),
+      h('strong', {}, firstStep ? '第一步：先加到手機桌面' : '加到手機桌面，沒網路也打得開'),
       h('button', {
         class: 'btn btn-primary',
         onclick: async () => {
@@ -298,16 +301,17 @@ function installCard() {
           render();
         },
       }, '＋ 加到手機桌面'),
+      firstStep && h('p', { class: 'muted' }, '加好後從桌面圖示打開，再選取在學證明。'),
     );
   }
 
   if (platform.isAndroid) {
     return h('div', { class: 'card card-accent' },
-      h('strong', {}, '加到手機桌面'),
+      h('strong', {}, firstStep ? '第一步：先加到手機桌面' : '加到手機桌面'),
       platform.isSamsung
         ? h('ol', { class: 'steps' }, h('li', {}, '點下方選單「≡」'), h('li', {}, '選「新增頁面至」→「主畫面」'))
         : h('ol', { class: 'steps' }, h('li', {}, '點右上角「⋮」'), h('li', {}, '選「安裝應用程式」或「加到主畫面」')),
-      h('p', { class: 'muted' }, '在瀏覽器裡存的檔案，加到桌面後一樣看得到。'),
+      h('p', { class: 'muted' }, firstStep ? '加好後從桌面圖示打開，再選取在學證明。' : '在瀏覽器裡存的檔案，加到桌面後一樣看得到。'),
     );
   }
 
@@ -496,7 +500,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('appinstalled', () => {
   state.installPrompt = null;
-  toast('已加到手機桌面 ✓');
+  toast('已加到手機桌面 ✓ 請從桌面圖示打開');
 });
 
 const updateSW = registerSW({
