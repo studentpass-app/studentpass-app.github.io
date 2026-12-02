@@ -67,7 +67,22 @@ function setBusy(text) {
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const route = () => (location.hash === '#/manage' ? 'manage' : 'view');
-const go = (r) => { location.hash = r === 'manage' ? '#/manage' : ''; };
+// 導覽只保留一層歷史：主畫面 →（進設定）→ 設定。
+// 在主畫面按返回鍵就離開 App 回到手機桌面；在設定頁按返回鍵回主畫面。
+const HOME = () => location.pathname + location.search;
+function openManage(e) {
+  e?.preventDefault();
+  if (route() === 'manage') return;
+  history.pushState({ fromView: true }, '', '#/manage');
+  render();
+}
+function backToView(e) {
+  e?.preventDefault();
+  if (history.state?.fromView) { history.back(); return; } // 觸發 hashchange → render
+  history.replaceState(null, '', HOME());
+  render();
+}
+
 
 function revokeUrls() {
   state.objectUrls.forEach((u) => URL.revokeObjectURL(u));
@@ -158,7 +173,8 @@ async function addFiles(fileList, { replace = false } = {}) {
   else toast(replace ? '已更換 ✓' : '已存到這支手機 ✓');
   // 第一次存好且還沒設到期日：帶去設定到期日（出示畫面不顯示到期狀態，避免被查票人員看到）
   if (firstSave && state.docs.length && !state.meta.expiry && route() !== 'manage') {
-    history.replaceState(null, '', '#/manage');
+    history.replaceState(null, '', HOME());
+    history.pushState({ fromView: true }, '', '#/manage');
   }
   render();
   if (route() === 'manage' && !state.meta.expiry) document.getElementById('expiry-group')?.scrollIntoView({ block: 'center' });
@@ -236,7 +252,7 @@ function renderView() {
     h('div', { class: 'vtop' },
       h('div', { class: 'tab-warn', role: 'note' },
         icon('id'), h('span', {}, '驗票須同步出示', h('b', {}, '實體學生證正本')),
-        h('a', { class: 'tab-gear', href: '#/manage', 'aria-label': '設定' }, icon('gear')),
+        h('a', { class: 'tab-gear', href: '#/manage', 'aria-label': '設定', onclick: openManage }, icon('gear')),
       ),
     ),
     pages,
@@ -267,7 +283,7 @@ function renderEmpty() {
         h('span', { class: 'rescue-sub' }, '點此重新選取原檔'),
       ], 'rescue-btn'),
       h('p', { class: 'muted center' }, '原檔通常在「檔案」App 或下載資料夾裡。沒有網路也能重新選取。'),
-      h('a', { class: 'link center', href: '#/manage' }, '設定'),
+      h('a', { class: 'link center', href: '#/manage', onclick: openManage }, '設定'),
     );
   }
 
@@ -413,7 +429,7 @@ function renderManage() {
   }, label, h('small', {}, `${md} 到期`));
 
   return h('div', {},
-    h('nav', { class: 'topbar' }, h('a', { class: 'back', href: '#' }, icon('back'), docs.length ? '出示畫面' : '返回')),
+    h('nav', { class: 'topbar' }, h('a', { class: 'back', href: './', onclick: backToView }, icon('back'), docs.length ? '出示畫面' : '返回')),
     h('h1', { class: 'big-title' }, '設定'),
     h('div', { class: 'content' },
       docBlock,
@@ -501,7 +517,7 @@ async function clearEverything() {
   await db.clearAll();
   ls.del('everSaved');
   await loadState();
-  go('view');
+  history.replaceState(null, '', HOME());
   render();
 }
 
