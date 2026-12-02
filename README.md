@@ -34,7 +34,7 @@ npm run icons     # 修改 public/icons/icon.svg 後重新產生 PNG 圖示
 `base` 設為相對路徑，根目錄或子路徑都能用。
 
 - **Cloudflare Pages**：Build command `npm run build`，Output directory `dist`
-- **GitHub Pages**：用 Actions 執行 `npm ci && npm run build`，上傳 `dist/`
+- **GitHub Pages**：已附 `.github/workflows/deploy.yml`。到 repo 的 Settings → Pages，Source 選「GitHub Actions」，之後每次推送到 `main` 都會自動部署到 `https://<帳號>.github.io/student-pass/`
 
 ## 上線前實機測試（必做）
 
