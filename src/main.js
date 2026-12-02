@@ -245,8 +245,10 @@ function renderView() {
       ),
     ),
     pages,
-    pillText && h('div', { class: `pill-status ${status && status.level !== 'ok' ? status.level : ''}`, role: 'status' },
-      h('span', { class: 'sdot' }), pillText),
+    status
+      ? h('div', { class: `pill-status ${status.level !== 'ok' ? status.level : ''}`, role: 'status' }, h('span', { class: 'sdot' }), pillText)
+      : h('a', { class: 'pill-status unset', href: '#/manage' },
+          h('span', { class: 'sdot' }), [sem, '尚未設定到期日'].filter(Boolean).join('・'), icon('chev')),
   );
 }
 
@@ -544,7 +546,12 @@ function render() {
     view = renderEmpty();
   }
 
-  document.body.classList.toggle('mode-view', r === 'view' && state.docs.length > 0);
+  const viewing = r === 'view' && state.docs.length > 0 && !state.dbError;
+  document.body.classList.toggle('mode-view', viewing);
+  for (const m of document.querySelectorAll('meta[name=theme-color]')) {
+    m.dataset.base ??= m.content;
+    m.content = viewing ? '#FDE047' : m.dataset.base;
+  }
   app.replaceChildren(view);
 
   if (r === 'manage') fillStorageInfo();
