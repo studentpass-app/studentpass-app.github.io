@@ -123,7 +123,12 @@ async function canDisplayImage(buf, mime) {
   }
 }
 
+const MAX_FILE_MB = 20; // 在學證明通常不到 1MB；擋掉過大的檔案，避免手機記憶體不足而關閉分頁
+
 async function processFile(file) {
+  if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    throw new Error(`檔案超過 ${MAX_FILE_MB}MB，請改用較小的檔案或截圖`);
+  }
   const buf = await file.arrayBuffer();
   if (looksLikePdf(file, buf)) {
     setBusy('載入 PDF 引擎…');
@@ -159,6 +164,8 @@ async function addFile(file) {
     await db.putDoc(doc);
     // 新檔成功存好才刪舊檔，失敗時保留原本的證明
     for (const id of oldIds) await db.deleteDoc(id);
+    // 換成新證明後，舊的到期日不再適用：清掉讓使用者重新設定
+    if (replace && state.meta.expiry) await db.setMeta({ expiry: null });
   } catch (e) {
     error = e?.name === 'QuotaExceededError'
       ? '手機儲存空間不足，請清出一些空間後再試'
@@ -172,8 +179,8 @@ async function addFile(file) {
   }
   // 存好後一律先顯示證明（可能正在驗票時重選）；還沒設到期日就用會自動消失的提示，不跳頁
   if (error) alert(`無法加入 ${file.name}：\n\n${error}`);
-  else if (!state.meta.expiry) toast('已存好 ✓ 記得設定到期日', '設定', openManage, { autoHide: true });
-  else toast(replace ? '已更換 ✓' : '已存到這支手機 ✓');
+  else if (!state.meta.expiry) toast(replace ? '已更換 ✓ 記得重新設定到期日' : '已存好 ✓ 記得設定到期日', '設定', openManage, { autoHide: true });
+  else toast('已存到這支手機 ✓');
   render();
 }
 
@@ -419,11 +426,11 @@ function renderManage() {
     docBlock = filePicker([icon('plus'), '選取在學證明（PDF 或圖片）']);
   }
 
-  const segBtn = (date, label, md) => h('button', {
+  const segBtn = (date, label) => h('button', {
     class: meta.expiry === date ? 'on' : null,
     'aria-pressed': meta.expiry === date ? 'true' : 'false',
     onclick: () => setExpiry(date),
-  }, label, h('small', {}, `${md} 到期`));
+  }, label, h('small', {}, `${fmtDate(date)} 到期`));
 
   return h('div', {},
     h('nav', { class: 'topbar' }, h('a', { class: 'back', href: './', onclick: backToView }, icon('back'), docs.length ? '出示畫面' : '返回')),
@@ -441,8 +448,8 @@ function renderManage() {
             onchange: (e) => setExpiry(e.target.value || null),
           })),
         h('div', { class: 'seg', role: 'group', 'aria-label': '快速設定到期日' },
-          segBtn(sem1, '第 1 學期證明', '3/31'),
-          segBtn(sem2, '第 2 學期證明', '10/31'),
+          segBtn(sem1, '第 1 學期證明'),
+          segBtn(sem2, '第 2 學期證明'),
         ),
         h('div', { class: 'status-wrap' },
           status && h('span', { class: `status status-${status.level}` }, icon(status.level === 'ok' ? 'check' : 'alert'), status.text),
