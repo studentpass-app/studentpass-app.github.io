@@ -302,3 +302,4 @@ button.grow { width: 100%; border: 0; background: none; text-align: left; font-w
 
 .btn-gap { margin-top: 14px; }
 .icon-chip.plain { background: transparent; color: inherit; }
+.hero-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
