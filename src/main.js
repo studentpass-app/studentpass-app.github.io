@@ -133,7 +133,7 @@ async function processFile(file) {
   if (looksLikePdf(file, buf)) {
     setBusy('載入 PDF 引擎…');
     const { pdfToImages } = await import('./pdfrender.js');
-    const pages = await pdfToImages(buf, (i, n) => setBusy(`轉換第 ${i} / ${n} 頁…`));
+    const pages = await pdfToImages(buf, (i, n) => setBusy(`轉換第 ${i} / ${n} 頁…`), askPdfPassword);
     if (!pages.length) throw new Error('這份 PDF 沒有任何頁面');
     return { id: newId(), name: file.name, kind: 'pdf', mime: 'application/pdf', pages };
   }
@@ -167,6 +167,7 @@ async function addFile(file) {
     // 換成新證明後，舊的到期日不再適用：清掉讓使用者重新設定
     if (replace && state.meta.expiry) await db.setMeta({ expiry: null });
   } catch (e) {
+    if (e?.message === 'CANCELLED') { setBusy(null); return; } // 取消輸入密碼：保留原本的證明，不跳錯誤
     error = e?.name === 'QuotaExceededError'
       ? '手機儲存空間不足，請清出一些空間後再試'
       : e?.message || String(e);
@@ -287,7 +288,7 @@ function renderEmpty() {
         h('span', { class: 'rescue-title' }, '點此選取在學證明'),
         h('span', { class: 'rescue-sub' }, '之前存過但不見了？重新選原檔就好'),
       ], 'rescue-btn'),
-      h('p', { class: 'muted center' }, '原檔通常在「檔案」App 或下載資料夾裡。'),
+      h('p', { class: 'muted center' }, '原檔通常在「檔案」App 或下載資料夾裡。建議另存一份到「我的 iPhone」或截圖存相簿，沒網路時才打得開。'),
       h('a', { class: 'link center', href: '#/manage', onclick: openManage }, '設定'),
     );
   }
@@ -494,6 +495,33 @@ async function setExpiry(expiry) {
   const changed = expiry && expiry !== state.meta.expiry;
   await updateMeta({ expiry });
   if (changed) showCalendarPrompt(expiry);
+}
+
+// 加密 PDF 的密碼輸入框：只在存檔時輸入一次，轉成圖片後查票不用再輸入
+function askPdfPassword(retry) {
+  return new Promise((resolve) => {
+    const finish = (value) => { sheet.remove(); resolve(value); };
+    const input = h('input', {
+      type: 'password', class: 'pw-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+      'aria-label': 'PDF 密碼',
+    });
+    const sheet = h('div', { class: 'sheet-backdrop' },
+      h('form', {
+        class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pw-title',
+        onsubmit: (e) => { e.preventDefault(); finish(input.value); },
+      },
+        h('h2', { id: 'pw-title' }, h('span', { class: 'icon-chip' }, icon('lock')), '這份 PDF 有密碼'),
+        retry
+          ? h('p', { class: 'pw-error' }, '密碼不正確，請再試一次。')
+          : h('p', { class: 'muted' }, '請輸入學校提供的 PDF 密碼。只要輸入這一次，之後查票不用再輸入，密碼也不會被儲存。'),
+        input,
+        h('button', { class: 'btn btn-primary', type: 'submit' }, '確定'),
+        h('button', { class: 'btn', type: 'button', onclick: () => finish(null) }, '取消'),
+      ),
+    );
+    document.body.append(sheet);
+    input.focus();
+  });
 }
 
 // 設定到期日後詢問要不要加到行事曆（按鈕點擊本身就是使用者手勢，下載不會被擋）

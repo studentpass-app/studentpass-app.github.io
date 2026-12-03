@@ -10,9 +10,11 @@ const TARGET_WIDTH = 2000; // A4 約 240 dpi
 const MAX_PAGES = 10;
 const MAX_PIXELS = 12_000_000; // iOS canvas 面積上限約 16.7M，保留餘裕
 
-export async function pdfToImages(buffer, onProgress = () => {}) {
+// askPassword(retry) 回傳使用者輸入的密碼，按取消回傳 null。密碼只用來解開這一次，不會被存起來
+export async function pdfToImages(buffer, onProgress = () => {}, askPassword = async () => null) {
   let task;
   let doc;
+  let cancelled = false;
   try {
     task = pdfjs.getDocument({
       data: new Uint8Array(buffer.slice(0)), // pdf.js 會轉移 buffer 所有權，給它一份副本
@@ -24,9 +26,20 @@ export async function pdfToImages(buffer, onProgress = () => {}) {
       isEvalSupported: false,
       enableScripting: false,
     });
+    // 加密 PDF：pdf.js 會呼叫 onPassword（reason 1＝需要密碼，2＝密碼錯誤）
+    task.onPassword = async (updatePassword, reason) => {
+      const pw = await askPassword(reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD);
+      if (pw == null) {
+        cancelled = true;
+        task.destroy();
+      } else {
+        updatePassword(pw);
+      }
+    };
     doc = await task.promise;
   } catch (e) {
     task?.destroy();
+    if (cancelled) throw new Error('CANCELLED');
     if (e?.name === 'PasswordException') throw new Error('這份 PDF 有密碼保護，請先到學校系統下載未加密版本');
     throw new Error('無法讀取這份 PDF，檔案可能已損毀');
   }
