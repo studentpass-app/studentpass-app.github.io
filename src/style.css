@@ -305,3 +305,4 @@ button.grow { width: 100%; border: 0; background: none; text-align: left; font-w
 .hero-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .pw-input { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 100%; box-sizing: border-box; }
 .pw-error { color: var(--danger); font-weight: 600; }
+.pw-alt { font-size: 13px; text-align: center; margin-top: 2px; }
