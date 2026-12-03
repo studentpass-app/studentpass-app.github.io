@@ -500,22 +500,22 @@ async function setExpiry(expiry) {
 // 加密 PDF 的密碼輸入框：只在存檔時輸入一次，轉成圖片後查票不用再輸入
 function askPdfPassword(retry) {
   return new Promise((resolve) => {
-    const finish = (value) => { sheet.remove(); resolve(value); };
+    // 不用 <form>：沒有「表單送出」，瀏覽器比較不會跳「要儲存密碼嗎？」；用完立刻清空欄位
+    const finish = (value) => { input.value = ''; sheet.remove(); resolve(value); };
+    const submit = () => finish(input.value);
     const input = h('input', {
-      type: 'password', class: 'pw-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-      'aria-label': 'PDF 密碼',
+      type: 'password', class: 'pw-input', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off',
+      spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'PDF 密碼',
+      onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } },
     });
     const sheet = h('div', { class: 'sheet-backdrop' },
-      h('form', {
-        class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pw-title',
-        onsubmit: (e) => { e.preventDefault(); finish(input.value); },
-      },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pw-title' },
         h('h2', { id: 'pw-title' }, h('span', { class: 'icon-chip' }, icon('lock')), '這份 PDF 有密碼'),
         retry
           ? h('p', { class: 'pw-error' }, '密碼不正確，請再試一次。')
           : h('p', { class: 'muted' }, '請輸入學校提供的 PDF 密碼。密碼只在這支手機上用來打開檔案，不會上傳、也不會儲存。之後查票不用再輸入。'),
         input,
-        h('button', { class: 'btn btn-primary', type: 'submit' }, '確定'),
+        h('button', { class: 'btn btn-primary', type: 'button', onclick: submit }, '確定'),
         h('p', { class: 'muted pw-alt' }, '不想輸入？可以用其他 App 打開 PDF 後截圖，再選取截圖。'),
         h('button', { class: 'btn', type: 'button', onclick: () => finish(null) }, '取消'),
       ),
