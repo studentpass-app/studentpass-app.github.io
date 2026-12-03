@@ -177,7 +177,7 @@ async function addFile(file) {
     ls.set('everSaved', '1');
     state.persisted = await db.requestPersist();
   }
-  // 存好後一律先顯示證明（可能正在驗票時重選）；還沒設到期日就用會自動消失的提示，不跳頁
+  // 存好後一律先顯示證明（可能正在查票時重選）；還沒設到期日就用會自動消失的提示，不跳頁
   if (error) alert(`無法加入 ${file.name}：\n\n${error}`);
   else if (!state.meta.expiry) toast(replace ? '已更換 ✓ 記得重新設定到期日' : '已存好 ✓ 記得設定到期日', '設定', openManage, { autoHide: true });
   else toast('已存到這支手機 ✓');
@@ -233,7 +233,7 @@ function expiryStatus(expiry) {
 
 /* ---------- 畫面：出示 ---------- */
 
-// 出示畫面刻意不顯示到期日、更新提示或任何紅點：驗票時只給看證明本身，不多送資訊
+// 出示畫面刻意不顯示到期日、更新提示或任何紅點：查票時只給看證明本身，不多送資訊
 function renderView() {
   const { docs } = state;
   const pages = h('main', { class: 'pages' });
@@ -255,7 +255,7 @@ function renderView() {
   return h('div', { class: 'viewer' },
     h('div', { class: 'vtop' },
       h('div', { class: 'tab-warn', role: 'note' },
-        icon('id'), h('span', {}, '驗票須同步出示', h('b', {}, '實體學生證正本')),
+        icon('id'), h('span', {}, '查票須同步出示', h('b', {}, '實體學生證正本')),
         h('a', { class: 'tab-gear', href: '#/manage', 'aria-label': '設定', onclick: openManage }, icon('gear')),
       ),
     ),
@@ -269,7 +269,7 @@ function hero() {
   return h('header', { class: 'hero' },
     h('img', { src: 'icons/icon-192.png', alt: '', width: 84, height: 84 }),
     h('h1', {}, '在學證明隨身夾'),
-    h('p', { class: 'hero-sub' }, '高鐵、台鐵大學生優惠驗票用'),
+    h('p', { class: 'hero-sub' }, '高鐵、台鐵大學生優惠查票用'),
   );
 }
 
@@ -368,7 +368,7 @@ function installBlock() {
       h('ol', { class: 'timeline' },
         tlStep(1, ['點 Safari 的「分享」', h('span', { class: 'inline-icon' }, icon('share'))], null),
         tlStep(2, '往下滑，選「加入主畫面」', null),
-        tlStep(3, h('b', {}, '從主畫面的「驗票囉」打開，再選在學證明'), null),
+        tlStep(3, h('b', {}, '從主畫面的「查票囉」打開，再選在學證明'), null),
       ),
       h('p', { class: 'note' }, 'Safari 和主畫面 App 的儲存空間是分開的：在 Safari 存的檔案，從主畫面打開會看不到。'),
     );
@@ -386,7 +386,7 @@ function installBlock() {
           render();
         },
       }, icon('plus'), '加到手機桌面'),
-      h('p', { class: 'muted center' }, '加好後從桌面的「驗票囉」打開，再選取在學證明。'),
+      h('p', { class: 'muted center' }, '加好後從桌面的「查票囉」打開，再選取在學證明。'),
     ];
   }
 
@@ -396,7 +396,7 @@ function installBlock() {
     h('p', {}, platform.isSamsung
       ? '點下方選單「≡」→「新增頁面至」→「主畫面」。'
       : '點右上角「⋮」→「安裝應用程式」或「加到主畫面」。'),
-    h('p', { class: 'muted' }, '加好後從桌面的「驗票囉」打開，再選取在學證明。'),
+    h('p', { class: 'muted' }, '加好後從桌面的「查票囉」打開，再選取在學證明。'),
   );
 }
 
@@ -474,7 +474,7 @@ function renderManage() {
 
       h('p', { class: 'muted disclaimer' }, '本工具僅協助保存與出示在學證明，與台灣高鐵、臺鐵公司無關。是否符合大學生優惠資格、證明是否有效，以台灣高鐵、臺鐵公司規定及現場查驗人員認定為準。到期日與提醒僅供參考，請自行確認證明有效並保留原檔。'),
       h('p', { class: 'muted center footer' }, '由 xingyue0414 製作・',
-        h('a', { href: 'https://github.com/xingyue0414/student-pass', target: '_blank', rel: 'noopener' }, 'GitHub')),
+        h('a', { href: 'https://github.com/studentpass/studentpass.github.io', target: '_blank', rel: 'noopener' }, 'GitHub')),
     ),
   );
 }
