@@ -7,7 +7,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 const assetBase = new URL('pdfjs/', document.baseURI).href;
 const TARGET_WIDTH = 2000; // A4 約 240 dpi
-const MAX_PAGES = 10;
+const MAX_PAGES = 5; // 在學證明通常 1～2 頁；超過多半是選錯檔案
 const MAX_PIXELS = 12_000_000; // iOS canvas 面積上限約 16.7M，保留餘裕
 
 // askPassword(retry) 回傳使用者輸入的密碼，按取消回傳 null。密碼只用來解開這一次，不會被存起來
@@ -46,7 +46,7 @@ export async function pdfToImages(buffer, onProgress = () => {}, askPassword = a
 
   const pages = [];
   try {
-    if (doc.numPages > MAX_PAGES) throw new Error(`這份 PDF 有 ${doc.numPages} 頁，最多只支援 ${MAX_PAGES} 頁，請只下載在學證明那幾頁`);
+    if (doc.numPages > MAX_PAGES) throw new Error(`這份 PDF 有 ${doc.numPages} 頁，在學證明通常只有 1～2 頁，請確認是否選對檔案（最多支援 ${MAX_PAGES} 頁）`);
     for (let i = 1; i <= doc.numPages; i++) {
       onProgress(i, doc.numPages);
       const page = await doc.getPage(i);
