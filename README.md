@@ -1,6 +1,6 @@
 # 在學證明隨身夾（查票囉）
 
-**https://studentpass.github.io/**
+**https://studentpass-app.github.io/**
 
 學生證沒有當學期註冊章的大學生，搭高鐵、台鐵大學生優惠票時要另外出示在學證明。這個網站讓你把在學證明存進手機，查票時沒網路也能一秒打開。
 
