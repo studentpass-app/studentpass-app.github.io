@@ -500,11 +500,13 @@ async function setExpiry(expiry) {
 // 加密 PDF 的密碼輸入框：只在存檔時輸入一次，轉成圖片後查票不用再輸入
 function askPdfPassword(retry) {
   return new Promise((resolve) => {
-    // 不用 <form>：沒有「表單送出」，瀏覽器比較不會跳「要儲存密碼嗎？」；用完立刻清空欄位
+    // 不用 <form>、用完立刻清空欄位，減少瀏覽器把它當成登入密碼
     const finish = (value) => { input.value = ''; sheet.remove(); resolve(value); };
     const submit = () => finish(input.value);
     const input = h('input', {
-      type: 'password', class: 'pw-input', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off',
+      // one-time-code：Chrome 的密碼管理工具不會詢問是否儲存一次性代碼欄位（autocomplete="off" 會被忽略）
+      // 仍用 password 類型：輸入顯示圓點，鍵盤也不會記住輸入內容
+      type: 'password', class: 'pw-input', autocomplete: 'one-time-code', autocapitalize: 'off', autocorrect: 'off',
       spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'PDF 密碼',
       onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } },
     });
