@@ -28,6 +28,7 @@ export default defineConfig({
       workbox: {
         // Cache-First 預先快取：首次載入就把 HTML/JS/CSS/圖示/PDF.js 與中文字型資料全部存起來
         globPatterns: ['**/*.{html,js,mjs,css,png,jpg,svg,webmanifest,bcmap,pfb,ttf,icc,wasm}'],
+        globIgnores: ['og.png'], // 分享預覽圖，App 本身用不到，不必離線快取
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
