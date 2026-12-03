@@ -471,7 +471,8 @@ function renderManage() {
 
       rulesCard(),
 
-      h('p', { class: 'muted center footer' }, '本工具與台灣高鐵、臺鐵公司無關', h('br'), '由 xingyue0414 製作・',
+      h('p', { class: 'muted disclaimer' }, '本工具僅協助保存與出示在學證明，與台灣高鐵、臺鐵公司無關。是否符合學生優惠資格、證明是否有效，以台灣高鐵、臺鐵公司規定及現場查驗人員認定為準。到期日與提醒僅供參考，請自行確認證明有效並保留原檔。'),
+      h('p', { class: 'muted center footer' }, '由 xingyue0414 製作・',
         h('a', { href: 'https://github.com/xingyue0414/student-pass', target: '_blank', rel: 'noopener' }, 'GitHub')),
     ),
   );
